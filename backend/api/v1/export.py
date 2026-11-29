@@ -9,7 +9,7 @@ from core.config import settings
 from core.rate_limit import SERVER_ONLY_LIMIT, limiter
 from modules.auth.repository import AuthRepository
 from modules.export.schemas import DownloadOptions, ExportBundle, PublicExportBundle, PublishedTimetable
-from modules.export.service import ExportService
+from modules.export.service import ExportService, as_json
 from modules.export.tickets import TICKET_LIFETIME, issue_ticket, read_ticket
 from modules.realms.repository import RealmRepository
 
@@ -44,7 +44,8 @@ async def export_bundle(
     service: ExportService = Depends(),
     user: dict = Depends(get_current_user),
 ):
-    return await service.bundle(user, semester_id, timetable_type)
+    # Prepared JSON in ExportBundle's shape: no response model per item and course.
+    return Response(as_json(await service.bundle(user, semester_id, timetable_type)), media_type="application/json")
 
 
 # ---------- Staff exports, built on the frontend server ----------
@@ -82,7 +83,8 @@ async def staff_export_bundle(
     """The /export/bundle a ticket's user would get. For the frontend server only."""
     claims = read_ticket(x_export_ticket, semester_id, timetable_type)
     user = await resolve_user(claims, repo, realm_repo)
-    return await service.bundle(user, semester_id, timetable_type)
+    # Prepared JSON in ExportBundle's shape: no response model per item and course.
+    return Response(as_json(await service.bundle(user, semester_id, timetable_type)), media_type="application/json")
 
 
 @router.get("/export/staff-check", status_code=204, dependencies=[Depends(require_export_key)])
@@ -141,4 +143,4 @@ async def public_export_bundle(
     timetable_type: Literal["lecture", "exam"] = Query(...),
     service: ExportService = Depends(),
 ):
-    return await service.public_bundle(realm.upper(), semester_id, timetable_type)
+    return Response(as_json(await service.public_bundle(realm.upper(), semester_id, timetable_type)), media_type="application/json")
