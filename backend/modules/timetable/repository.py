@@ -27,6 +27,10 @@ COURSE_LIST_COLUMNS = (
     Course.id, Course.code, Course.title, Course.credit_load, Course.lecturers, Course.department_id,
     Course.scope, Course.level, Course.semester, Course.is_cbt_exam,
 )
+ENROLLMENT_COLUMNS = (
+    CourseEnrollment.id, CourseEnrollment.course_id, CourseEnrollment.department_id, CourseEnrollment.level,
+    CourseEnrollment.enrolled_at,
+)
 SCHEDULE_ITEM_LIST_COLUMNS = (
     ScheduleItem.course_id, ScheduleItem.room_ids, ScheduleItem.faculty_id, ScheduleItem.day_of_week,
     ScheduleItem.start_time, ScheduleItem.end_time, ScheduleItem.type, ScheduleItem.week, ScheduleItem.exam_date,
@@ -199,7 +203,9 @@ class TimetableRepository:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
-    async def course_rows(self, *, realm_key: str, faculty_id: str | None = None, prioritize_faculty_id: str | None = None) -> list[dict]:
+    async def course_rows(
+        self, *, realm_key: str, faculty_id: str | None = None, prioritize_faculty_id: str | None = None, only_ids=None,
+    ) -> list[dict]:
         """The course list as plain rows of COURSE_LIST_COLUMNS, in get_courses' order.
 
         For GET /courses: UG has thousands of courses, and full ORM objects (plus a
@@ -209,6 +215,9 @@ class TimetableRepository:
         query = await self._courses_query(
             realm_key=realm_key, faculty_id=faculty_id, prioritize_faculty_id=prioritize_faculty_id, columns=COURSE_LIST_COLUMNS,
         )
+        if only_ids is not None:
+            # e.g. only the courses a timetable uses (a subquery of course ids)
+            query = query.where(Course.id.in_(only_ids))
         return [dict(row) for row in (await self.db.execute(query)).mappings()]
 
     async def _courses_query(self, *, realm_key: str, faculty_id: str | None, prioritize_faculty_id: str | None, columns=None):
@@ -554,6 +563,17 @@ class TimetableRepository:
             )
         result = await self.db.execute(query)
         return list(result.scalars().all())
+
+    async def enrollment_rows(self, *, realm_key: str, faculty_id: str | None = None, course_ids=None) -> list[dict]:
+        """list_enrollments as plain rows of ENROLLMENT_COLUMNS, optionally only for some courses (a subquery)."""
+        query = select(*ENROLLMENT_COLUMNS).where(CourseEnrollment.course_id.in_(_realm_course_ids(realm_key)))
+        if course_ids is not None:
+            query = query.where(CourseEnrollment.course_id.in_(course_ids))
+        if faculty_id is not None:
+            query = query.join(Department, Department.id == CourseEnrollment.department_id).where(
+                Department.faculty_id == faculty_id
+            )
+        return [dict(row) for row in (await self.db.execute(query)).mappings()]
 
     async def get_enrollment(self, course_id: int, department_id: int, level: int, *, realm_key: str) -> CourseEnrollment | None:
         result = await self.db.execute(
