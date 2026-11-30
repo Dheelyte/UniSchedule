@@ -30,6 +30,8 @@ The faculty the timetable belongs to. When copying a semester you can choose **A
 
 An Excel (`.xlsx`), Word (`.docx`) or PDF file, up to the size shown. PDFs must have selectable text; a scanned image can't be read. For an Excel file with several sheets, you choose the sheet in the preview.
 
+Cells with several courses can be written the usual short ways: "FBA 410/414" is FBA 410 and FBA 414, and "FIN/FIN-CM 313" is FIN 313 and FIN-CM 313.
+
 <a id="imp-copy-from"></a>
 ## Copy from
 
