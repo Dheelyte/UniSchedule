@@ -168,7 +168,22 @@ class TimetableImportService:
             ),
             extra={"faculty_id": options.faculty_id, "semester_id": plan["semester"].id, "left_out": len(blocking)},
         )
-        return {"import_id": record.id, "created": len(created), "removed": len(replaced), "left_out": len(blocking)}
+        return {
+            "import_id": record.id,
+            "created": len(created),
+            "removed": len(replaced),
+            "left_out": len(blocking),
+            # Each session that wasn't saved, and why, so nothing goes missing unnoticed.
+            "left_out_sessions": [
+                {
+                    "code": i["code"],
+                    "title": i.get("title"),
+                    "when": _when(i["exam_date"], i["day_of_week"], i["start_time"], i["end_time"]),
+                    "reasons": list(i["problems"]),
+                }
+                for i in blocking
+            ],
+        }
 
     async def list_imports(self, current_user: dict, item_type: str | None = None, limit: int = 50) -> list[dict]:
         realm_key = current_user["realm"]
@@ -417,7 +432,7 @@ class TimetableImportService:
                     course_questions[code] = {
                         "code": code,
                         "examples": [],
-                        "suggestions": [_course_out(c) for c in course_index.suggest(code)],
+                        "suggestions": _course_suggestions(code, course_index),
                     }
         for e in entries:
             for code in e.codes:
@@ -592,6 +607,7 @@ class TimetableImportService:
             own = [s for s in existing if s.faculty_id == faculty.id and s.course_id not in shared_ids]
         replaced = own if options.mode == "replace" else []
         staying = [s for s in existing if s not in replaced]
+        already_scheduled = _already_scheduled(items, own, course_index) if options.mode == "add" else []
 
         await self._check(items, staying, room_index, course_index, semester, faculty, options, current_user)
         if by_row:
@@ -641,6 +657,7 @@ class TimetableImportService:
             # Faculties none of the file's sessions go to, and lines that only note something.
             "unplaced_faculties": sorted(n for f, n in faculty_name.items() if f not in placed) if by_row else [],
             "faculty_notes": list(faculty_notes),
+            "already_scheduled": already_scheduled,
             "diff": {
                 "mode": options.mode,
                 "current_count": len(own),
@@ -769,6 +786,7 @@ class TimetableImportService:
             own = existing
         replaced = own if options.mode == "replace" else []
         staying = [s for s in existing if s not in replaced]
+        already_scheduled = _already_scheduled(items, own, course_index) if options.mode == "add" else []
 
         await self._check(items, staying, room_index, course_index, semester, faculty, options, current_user)
         for item in items:
@@ -810,6 +828,7 @@ class TimetableImportService:
             "faculty_count": len({f for i in items for f in i["faculty_ids"]}),
             "unplaced_faculties": [],
             "faculty_notes": [],
+            "already_scheduled": already_scheduled,
             "diff": {
                 "mode": options.mode,
                 "current_count": len(own),
@@ -993,6 +1012,47 @@ def _weekday_order(day: str | None) -> int:
 
 def _where(e: RawEntry) -> dict:
     return {"sheet": e.sheet, "row": e.row, "text": e.text}
+
+
+def _when(exam_date, day_of_week, start, end) -> str:
+    """A session's slot for people to read: "Mon 8 Feb 2027, 09:00-12:00" or "Monday, 09:00-12:00"."""
+    if isinstance(exam_date, str):
+        exam_date = date.fromisoformat(exam_date) if exam_date else None
+    day = f"{exam_date:%a} {exam_date.day} {exam_date:%b %Y}" if exam_date else (day_of_week or "No day")
+    return f"{day}, {str(start)[:5]}-{str(end)[:5]}"
+
+
+def _already_scheduled(items: list[dict], own: list, course_index: CourseIndex) -> list[dict]:
+    """Courses in the file that the timetable already has sessions for, with both sets of slots.
+
+    Adding to a timetable keeps its sessions: the file's are checked against them and
+    a duplicate is left out. Shown so the admin can choose Replace instead.
+    """
+    new_by_course: dict[int, list] = collections.defaultdict(list)
+    for i in items:
+        new_by_course[i["course_id"]].append(i)
+    found = []
+    for course_id, new in new_by_course.items():
+        old = [s for s in own if s.course_id == course_id]
+        if old and course_id in course_index.by_id:
+            found.append({
+                "code": course_index.by_id[course_id].code,
+                "now": sorted({_when(s.exam_date, s.day_of_week, s.start_time, s.end_time) for s in old}),
+                "in_file": sorted({_when(i["exam_date"], i["day_of_week"], i["start_time"], i["end_time"]) for i in new}),
+            })
+    return sorted(found, key=lambda x: x["code"])
+
+
+def _course_suggestions(code: str, course_index: CourseIndex) -> list[dict]:
+    """Near misses for an unknown code, the same department's first. One from another
+    department (BUS323 for BUA323) is marked, since picking it moves the session
+    to a different course."""
+    letters = CourseIndex.department_letters(code)
+    out = []
+    for c in course_index.suggest(code):
+        other = letters is not None and CourseIndex.department_letters(c.code) != letters
+        out.append({**_course_out(c), "other_department": other})
+    return sorted(out, key=lambda c: c["other_department"])
 
 
 def _course_out(c: CourseRef) -> dict:

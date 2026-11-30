@@ -240,12 +240,27 @@ def _read_grid(name, cells, merge_of) -> SheetResult:
     week: int | None = None
     unplaced = 0
     # Day headers numbered in the order they appear, so undated exam days can
-    # be dated by walking on from one that has a date.
-    seq_of: dict[int, int] = {}
+    # be dated by walking on from one that has a date. The number is kept on the
+    # header itself: keying it by id(label) let a later header reuse a freed
+    # header's address and its number, which dated a week's Monday exams with
+    # that week's Wednesday.
+    count = 0
+    last_number: list = [None]  # the last header's "DAY n" and the header, to spot numbers out of order
 
     def numbered(labels):
+        nonlocal count
         for label in labels:
-            seq_of[id(label)] = len(seq_of)
+            label.seq = count
+            count += 1
+            if label.number is not None:
+                before = last_number[0]
+                if before is not None and label.number <= before[0]:
+                    when = f"{label.weekday}{f' {label.date_text}' if label.date_text else ''}"
+                    result.warnings.append(
+                        f"{when} is headed DAY {label.number}, but it comes after DAY {before[0]}. "
+                        "Days are placed by their dates and order, not by these numbers, so check the sheet's day numbers."
+                    )
+                last_number[0] = (label.number, label)
         return labels
 
     for r, row in _rows(cells).items():
@@ -300,7 +315,7 @@ def _read_grid(name, cells, merge_of) -> SheetResult:
             result.entries.append(RawEntry(
                 sheet=name, row=r, first_col=first, last_col=last,
                 weekday=day.weekday, date=day.date, date_text=day.date_text,
-                year_missing=day.year_missing, week=week, day_seq=seq_of[id(day)],
+                year_missing=day.year_missing, week=week, day_seq=day.seq,
                 start=time_by_col[first][0], end=time_by_col[last][1],
                 text=text, codes=codes.codes, notes=codes.notes, leftover=codes.leftover,
                 venues=venues,

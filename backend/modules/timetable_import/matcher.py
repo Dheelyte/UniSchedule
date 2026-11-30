@@ -45,6 +45,12 @@ class CourseIndex:
     def match(self, code: str) -> CourseRef | None:
         return self.by_key.get(code_key(code))
 
+    @staticmethod
+    def department_letters(code: str) -> str | None:
+        """The department part of a code: FIN for FIN-CM313, LAG-FIN343 and FIN313."""
+        m = re.match(r"^([A-Z]+?)(CM)?(\d{3})([A-Z]?)$", _PREFIX.sub("", code_key(code)))
+        return m.group(1) if m else None
+
     def suggest(self, code: str, limit: int = 5) -> list[CourseRef]:
         """Near misses: another prefix, CM or not, a trailing letter, one letter off."""
         key = code_key(code)

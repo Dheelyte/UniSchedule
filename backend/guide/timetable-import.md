@@ -52,12 +52,17 @@ General studies only. For lectures: put each session in every faculty's timetabl
 Reads the file or the earlier semester and shows a preview:
 
 - **Summary:** how many sessions were found, and which will be added.
-- **Before importing:** anything that didn't match is asked about. That covers course codes that aren't in this programme (pick the right course or leave it out), faculty names, and venues (pick a room, or "No room"). For exams with no year or start date, you're asked for those.
+- **Notes about the sheet:** for example, a day headed with a number that doesn't follow on ("DAY 11" after "DAY 16"). Days are placed by their dates and order, so the import still works, but it's worth fixing the sheet.
+- **Already in this timetable** (when adding): courses in the file that the faculty's timetable already has, with their current times and the file's. Adding keeps the current ones, and a session that repeats one is left out. **Replace it instead** switches to replacing the timetable.
+- **Before importing:** anything that didn't match is asked about:
+  - **Course codes** that aren't in this programme. Pick the right course, **Create this course** (give its title, department, level and semester, and it's added to Courses and used here), or leave it out. Suggestions from the same department come first; ones marked **other department** are a different course, so only pick one if you're sure.
+  - **Faculty names** and **venues** (pick a room, or "No room").
+  - For exams with no year or start date, you're asked for those.
 - **Venues matched automatically:** check these. If the file has more than one venue column, choose the right one.
 - **Sessions:** every session that will be created, filterable by status.
 - **Cells with no course code:** text that couldn't be read as a course, so you can check nothing was missed. You can choose to skip sessions that land on blocked time.
 
-**Import** saves it once everything is answered. The result says how many sessions were added.
+**Import** saves it once everything is answered. The result says how many sessions were added, and lists every session that was left out and why (for example a clash or blocked time), so nothing goes missing unnoticed.
 
 <a id="imp-history"></a>
 ## Past imports

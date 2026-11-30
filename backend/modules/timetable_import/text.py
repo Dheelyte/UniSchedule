@@ -87,6 +87,11 @@ class DayLabel:
     date: date | None = None      # when the header carries one
     date_text: str | None = None  # the date as written, for questions about it
     year_missing: bool = False    # "10 AUGUST": the date needs a year from elsewhere
+    # Which day header this is, in sheet order (set by the reader; not part of equality).
+    seq: int = field(default=-1, compare=False, repr=False)
+    # The header's own day number ("DAY 13"), when it has one. Only used to point
+    # out numbers that don't follow on; days are dated by their date and order.
+    number: int | None = field(default=None, compare=False, repr=False)
 
 
 def _month(word: str) -> int | None:
@@ -156,6 +161,8 @@ def parse_day_label(text) -> DayLabel | None:
         return None
 
     label = DayLabel(weekday=weekday)
+    if (numbered := re.search(r"\bDAY\s*(\d+)\b", upper)):
+        label.number = int(numbered.group(1))
     if found:
         day, month, year, raw = found
         label.date_text = raw
