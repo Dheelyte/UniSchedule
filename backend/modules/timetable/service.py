@@ -40,6 +40,7 @@ def _has_global_read_scope(user: dict) -> bool:
         RoleEnum.FACULTY_EDITOR.value,
         RoleEnum.FACULTY_VIEWER.value,
         RoleEnum.HOD.value,
+        RoleEnum.FTO.value,
         RoleEnum.DEO.value,
         RoleEnum.CITS_ADMIN.value,
     )
@@ -1553,6 +1554,7 @@ class TimetableService:
         RoleEnum.FACULTY_EDITOR.value,
         RoleEnum.FACULTY_VIEWER.value,
         RoleEnum.HOD.value,
+        RoleEnum.FTO.value,
         RoleEnum.GS_ADMIN.value,
         RoleEnum.SUPER_VIEWER.value,
     )

@@ -413,16 +413,16 @@ export const TOURS = {
 			{
 				target: 'staff-received',
 				title: 'Editor access you hold',
-				body: 'A Faculty Editor gave you their editor access. You can do everything they could, but only they can take it back or pass it on.',
+				body: 'A Faculty Editor gave you their editor access. You can do everything they could except invite staff, and only they can take it back or pass it on.',
 			},
-			{ target: 'staff-your-access', title: 'Your editor access', body: 'You gave your editor access to someone. Take it back, or pass it to another Faculty Viewer, here.' },
+			{ target: 'staff-your-access', title: 'Your editor access', body: 'You gave your editor access to someone. Take it back, or pass it to another Faculty Timetable Officer (FTO), here.' },
 			{ target: 'staff-invitations', title: 'Pending invitations', body: 'Invitations not yet accepted. Revoke one to cancel its link.' },
 			{ target: 'staff-accounts', title: 'People with access', body: 'Everyone with an account, their role, programme and faculty.' },
 			{ target: 'staff-edit-role', title: 'Change a role', body: 'Give someone a different role or faculty. It applies the next time they use UniSchedule.' },
 			{
 				target: 'staff-grant',
 				title: 'Hand over editor access',
-				body: 'Give your Faculty Editor access to a Faculty Viewer in your faculty, for example while you are away. You become a viewer until you take it back.',
+				body: 'Give your Faculty Editor access to a Faculty Timetable Officer (FTO) in your faculty, for example while you are away. You become a viewer until you take it back.',
 			},
 			{ target: 'staff-remove', title: 'Remove access', body: 'Delete this person\'s account. They can no longer sign in.' },
 			{

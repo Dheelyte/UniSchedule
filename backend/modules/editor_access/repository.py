@@ -60,12 +60,12 @@ class EditorAccessRepository:
         )
         return list(result.scalars().all())
 
-    async def viewers_without_handover(self, faculty_id: str, *, realm_key: str, exclude_id: int) -> list[User]:
-        """Active Faculty Viewers of a faculty who could receive editor access.
+    async def officers_without_handover(self, faculty_id: str, *, realm_key: str, exclude_id: int) -> list[User]:
+        """Active Faculty Timetable Officers of a faculty who could receive editor access.
 
-        Only the FACULTY_VIEWER role: Heads of Department (HOD) never receive
-        editor access, so they are never offered to grant or redirect to.
-        Leaves out viewers who have handed their own editor access over: they
+        Only the FTO role: Faculty Viewers and Heads of Department (HOD) never
+        receive editor access, so they are never offered to grant or redirect to.
+        Leaves out anyone who has handed their own editor access over: they
         must take it back rather than be given someone else's.
         """
         handed_over = select(EditorHandover.granted_by_id).where(
@@ -74,7 +74,7 @@ class EditorAccessRepository:
         result = await self.db.execute(
             select(User)
             .where(
-                User.role == RoleEnum.FACULTY_VIEWER,
+                User.role == RoleEnum.FTO,
                 User.faculty_id == faculty_id,
                 User.is_active.is_(True),
                 func.coalesce(User.realm_key, DEFAULT_REALM_KEY) == realm_key,

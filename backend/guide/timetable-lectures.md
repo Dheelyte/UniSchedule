@@ -37,10 +37,10 @@ Super Admin, current semester, draft only. Opens [Import a timetable](timetable-
 
 Super Admin, current semester, draft only. Opens [Import a timetable](timetable-import.md#imp-copy-from) to start this semester from an earlier one.
 
-<a id="tt-request-change" data-roles="FACULTY_EDITOR, FACULTY_VIEWER, HOD, GS_ADMIN, SUPER_VIEWER"></a>
+<a id="tt-request-change" data-roles="FACULTY_EDITOR, FACULTY_VIEWER, HOD, FTO, GS_ADMIN, SUPER_VIEWER"></a>
 ## Request a change
 
-For roles that can't edit directly (Faculty Viewers, HODs, Super Viewers, and others while the timetable is unlocked): ask for a change to a course's slot. Choose the course and the kind of change (a different day, time or room, an exam date, or online), and give a reason. A Super Admin reviews it on [Change Requests](requests.md); approving applies the change.
+For roles that can't edit directly (Faculty Viewers, HODs, FTOs, Super Viewers, and others while the timetable is unlocked): ask for a change to a course's slot. Choose the course and the kind of change (a different day, time or room, an exam date, or online), and give a reason. A Super Admin reviews it on [Change Requests](requests.md); approving applies the change.
 
 <a id="tt-export"></a>
 ## Export

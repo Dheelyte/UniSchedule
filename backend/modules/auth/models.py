@@ -16,6 +16,9 @@ class RoleEnum(str, enum.Enum):
     DEO = "DEO"
     # Heads of Department: a Faculty Viewer in every respect, named "Faculty Viewer (HOD)".
     HOD = "HOD"
+    # Faculty Timetable Officers: a Faculty Viewer's access, and the only people
+    # a Faculty Editor can hand their editor access to (modules/editor_access).
+    FTO = "FTO"
 
 
 # These roles choose a realm at login and can switch; every other role belongs

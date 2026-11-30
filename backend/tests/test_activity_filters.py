@@ -479,11 +479,12 @@ async def test_who_can_read_the_activity_log(signed_in, client, campus):
         (RoleEnum.FACULTY_EDITOR, 403),
         (RoleEnum.FACULTY_VIEWER, 403),
         (RoleEnum.HOD, 403),
+        (RoleEnum.FTO, 403),
         (RoleEnum.DEO, 403),
         (RoleEnum.GS_ADMIN, 403),
         (RoleEnum.CITS_ADMIN, 403),
     ]:
-        signed, _ = await signed_in(role, faculty_id="SCI" if role in (RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.DEO) else None)
+        signed, _ = await signed_in(role, faculty_id="SCI" if role in (RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.FTO, RoleEnum.DEO) else None)
         for path in (LOGS, OPTIONS):
             assert (await signed.get(path)).status_code == expected, (role, path)
 

@@ -10,12 +10,20 @@ import { useConfirm } from '@/components/ConfirmModal/ConfirmContext';
 import styles from './staff.module.css';
 import { TablePageSkeleton } from '@/components/Skeleton/Skeleton';
 import { isCrossRealmRole, isFacultyScopedRole, ROLE_LABELS } from '@/lib/roles';
-import { canOpenStaffPage, canReceiveEditorAccess } from '@/lib/editorAccess';
+import { FACULTY_INVITABLE_ROLES, canInviteStaff, canOpenStaffPage, canReceiveEditorAccess, isFacultyOnboarder } from '@/lib/editorAccess';
 import { useEditorAccessActions } from '@/components/EditorAccess/useEditorAccessActions';
 import RetractControls from '@/components/EditorAccess/RetractControls';
 
 // Roles a super admin can give a registered account, in the invite list's order.
-const EDITABLE_ROLES = ['FACULTY_EDITOR', 'FACULTY_VIEWER', 'HOD', 'GS_ADMIN', 'SUPER_ADMIN', 'SUPER_VIEWER', 'CITS_ADMIN', 'DEO'];
+const EDITABLE_ROLES = ['FACULTY_EDITOR', 'FACULTY_VIEWER', 'HOD', 'FTO', 'GS_ADMIN', 'SUPER_ADMIN', 'SUPER_VIEWER', 'CITS_ADMIN', 'DEO'];
+
+// How a role reads on the staff list's badges.
+const roleBadge = (role) => ({
+    GS_ADMIN: 'GENERAL STUDIES',
+    CITS_ADMIN: 'SUPER ADMINISTRATOR (CITS)',
+    HOD: 'FACULTY VIEWER (HOD)',
+    FTO: 'FACULTY TIMETABLE OFFICER (FTO)',
+}[role] || role.replace('_', ' '));
 
 export default function StaffManagementPage() {
     const { user, loading: authLoading, realmName, editorAccess } = useAuth();
@@ -61,13 +69,18 @@ export default function StaffManagementPage() {
                 addToast({ type: 'error', title: 'Unauthorized', message: 'You need Super Admin or Faculty Editor access to manage staff.' });
                 return;
             }
-            // An editor who handed their access over only sees the controls to take it back.
-            if (user.role === 'FACULTY_VIEWER') {
-                setLoading(false);
-                return;
-            }
-            if (user.role === 'FACULTY_EDITOR') {
+            // Inviting a faculty's staff (DEOs and FTOs) stays with its original editor.
+            if (isFacultyOnboarder(user.role, editorAccess)) {
                 setInviteForm(prev => ({ ...prev, role: 'DEO' }));
+            }
+            // An editor who handed their access over sees the controls to take it
+            // back, and can still invite staff (the semesters are for that form).
+            if (user.role === 'FACULTY_VIEWER') {
+                loadTerms()
+                    .then(({ semesters }) => setAvailableSemesters(semesters))
+                    .catch(e => console.error(e))
+                    .finally(() => setLoading(false));
+                return;
             }
             fetchData();
         }
@@ -122,8 +135,9 @@ export default function StaffManagementPage() {
             const response = await apiClient.post('/auth/invite', payload);
             addToast({ type: 'success', title: 'Invitation Generated', message: 'Invitation email sent successfully.' });
             setIsInviteModalOpen(false);
-            setInviteForm({ email: '', role: user?.role === 'FACULTY_EDITOR' ? 'DEO' : 'FACULTY_EDITOR', facultyId: '', semesterId: '' });
-            fetchData(); // Reload constraints
+            setInviteForm({ email: '', role: onboarder ? 'DEO' : 'FACULTY_EDITOR', facultyId: '', semesterId: '' });
+            // The handed-over view has no lists to reload.
+            if (user?.role !== 'FACULTY_VIEWER') fetchData();
         } catch (e) {
             console.error(e);
             addToast({ type: 'error', title: 'Invitation Failed', message: e.message || 'Failed to construct token constraint.' });
@@ -197,7 +211,11 @@ export default function StaffManagementPage() {
         }
     };
 
-    // Viewers of the editor's faculty who may receive the access, if they may hand it over.
+    // A faculty's original editor invites DEOs and FTOs to their own faculty; a super admin anyone anywhere.
+    const onboarder = isFacultyOnboarder(user?.role, editorAccess);
+    const showInvite = canInviteStaff(user?.role, editorAccess);
+
+    // FTOs of the editor's faculty who may receive the access, if they may hand it over.
     const grantableIds = new Set(editorAccess.can_grant ? editorAccess.candidates.map(c => c.id) : []);
     const facultyName = (facultyId) => faculties.find(f => f.id === facultyId)?.name || facultyId;
 
@@ -210,9 +228,116 @@ export default function StaffManagementPage() {
 
     if (authLoading || loading) return <TablePageSkeleton columns={4} rows={5} hasFilters={false} />;
 
+    const inviteButton = showInvite && (
+        <div className={styles.pageHeader}>
+            <div />
+            <div className={styles.headerActions}>
+                <button className={styles.btnPrimary} onClick={() => setIsInviteModalOpen(true)} data-tour="staff-invite">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="8.5" cy="7" r="4" />
+                        <line x1="20" y1="8" x2="20" y2="14" />
+                        <line x1="23" y1="11" x2="17" y2="11" />
+                    </svg>
+                    Invite Staff
+                </button>
+            </div>
+        </div>
+    );
+
+    const inviteModal = isInviteModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsInviteModalOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+                <div className="modal-header">
+                    <h3>Invite Staff</h3>
+                    <button className="modal-close" onClick={() => setIsInviteModalOpen(false)}>✕</button>
+                </div>
+                <div className="modal-body">
+                    <div className={styles.modalFormGroup}>
+                        <label className={styles.modalFormLabel}>Staff Email Address</label>
+                        <input
+                            className={styles.modalFormInput}
+                            type="email"
+                            required
+                            value={inviteForm.email}
+                            onChange={e => setInviteForm({ ...inviteForm, email: e.target.value })}
+                            placeholder="professor@unilag.edu.ng"
+                        />
+                    </div>
+
+                    <div className={styles.modalFormGroup}>
+                        <label className={styles.modalFormLabel}>Assigned System Role</label>
+                        <select
+                            className={styles.modalFormInput}
+                            value={inviteForm.role}
+                            onChange={e => setInviteForm({ ...inviteForm, role: e.target.value })}
+                        >
+                            {onboarder ? (
+                                FACULTY_INVITABLE_ROLES.map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)
+                            ) : (
+                                <>
+                                    <option value="FACULTY_EDITOR">Faculty Editor</option>
+                                    <option value="FACULTY_VIEWER">Faculty Viewer</option>
+                                    <option value="HOD">Faculty Viewer (HOD)</option>
+                                    <option value="FTO">Faculty Timetable Officer (FTO)</option>
+                                    <option value="GS_ADMIN">General Studies Admin</option>
+                                    <option value="SUPER_ADMIN">Super Administrator</option>
+                                    <option value="SUPER_VIEWER">Super Administrator (View only)</option>
+                                    <option value="CITS_ADMIN">Super Administrator (CITS)</option>
+                                    <option value="DEO">Departmental Examination Officer</option>
+                                </>
+                            )}
+                        </select>
+                    </div>
+
+                    {isFacultyScopedRole(inviteForm.role) && !onboarder && (
+                        <div className={styles.modalFormGroup}>
+                            <label className={styles.modalFormLabel}>Assign Faculty Constraint</label>
+                            <select
+                                className={styles.modalFormInput}
+                                value={inviteForm.facultyId}
+                                onChange={e => setInviteForm({ ...inviteForm, facultyId: e.target.value })}
+                            >
+                                <option value="">Select Faculty...</option>
+                                {faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                            </select>
+                        </div>
+                    )}
+
+                    <div className={styles.modalFormGroup}>
+                        <label className={styles.modalFormLabel}>Restrict to Semester (Optional)</label>
+                        <select
+                            className={styles.modalFormInput}
+                            value={inviteForm.semesterId}
+                            onChange={e => setInviteForm({ ...inviteForm, semesterId: e.target.value })}
+                        >
+                            <option value="">Global / All Semesters</option>
+                            {availableSemesters.map(s => <option key={s.id} value={s.id}>{s.name} ({s.sessionName})</option>)}
+                        </select>
+                    </div>
+
+                    <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
+                        {isCrossRealmRole(inviteForm.role)
+                            ? 'This role works across all programmes.'
+                            : `This account will belong to the ${realmName} portal${onboarder ? ', in your faculty' : ''}.`}
+                    </p>
+
+                </div>
+                <div className="modal-footer">
+                    <button className="btn btn-secondary" onClick={() => setIsInviteModalOpen(false)} disabled={isInviting}>Cancel</button>
+                    <button className="btn btn-primary" onClick={handleInvite} disabled={!inviteForm.email || (isFacultyScopedRole(inviteForm.role) && !onboarder && !inviteForm.facultyId) || isInviting}>
+                        {isInviting ? 'Sending...' : 'Send Invitation Email'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+
     if (user?.role === 'FACULTY_VIEWER') {
         return (
             <div className={styles.page}>
+                {inviteButton}
+                {inviteModal}
                 {editorAccess.granted && (
                     <div className={styles.section}>
                         <h3 className={styles.sectionTitle}>Your Editor Access</h3>
@@ -227,25 +352,12 @@ export default function StaffManagementPage() {
 
     return (
         <div className={styles.page}>
-            <div className={styles.pageHeader}>
-                <div />
-                <div className={styles.headerActions}>
-                    <button className={styles.btnPrimary} onClick={() => setIsInviteModalOpen(true)} data-tour="staff-invite">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                            <circle cx="8.5" cy="7" r="4" />
-                            <line x1="20" y1="8" x2="20" y2="14" />
-                            <line x1="23" y1="11" x2="17" y2="11" />
-                        </svg>
-                        Invite Staff
-                    </button>
-                </div>
-            </div>
+            {inviteButton}
 
             {editorAccess.received && (
                 <div className={styles.handoverNote} data-tour="staff-received">
                     {editorAccess.received.granted_by.email} gave you their Faculty Editor access. You can do everything a
-                    Faculty Editor can, but only they can take it back or pass it on.
+                    Faculty Editor can except invite staff, which stays with them. Only they can take it back or pass it on.
                 </div>
             )}
 
@@ -276,7 +388,7 @@ export default function StaffManagementPage() {
                                         <td style={{ fontWeight: 600 }}>{inv.email}</td>
                                         <td>
                                             <span className={`${styles.roleBadge} ${inv.target_role === 'SUPER_ADMIN' || inv.target_role === 'CITS_ADMIN' ? styles.roleBadgeAdmin : ''}`}>
-                                                {inv.target_role === 'CITS_ADMIN' ? 'SUPER ADMINISTRATOR (CITS)' : inv.target_role === 'HOD' ? 'FACULTY VIEWER (HOD)' : inv.target_role.replace('_', ' ')}
+                                                {inv.target_role === 'GS_ADMIN' ? inv.target_role.replace('_', ' ') : roleBadge(inv.target_role)}
                                             </span>
                                         </td>
                                         <td>{programmeLabel(inv.realm_key)}</td>
@@ -320,7 +432,7 @@ export default function StaffManagementPage() {
                                         <td style={{ fontWeight: 600 }}>{u.email}</td>
                                         <td>
                                             <span className={`${styles.roleBadge} ${u.role === 'SUPER_ADMIN' || u.role === 'CITS_ADMIN' ? styles.roleBadgeAdmin : ''}`}>
-                                                {u.role === 'GS_ADMIN' ? 'GENERAL STUDIES' : u.role === 'CITS_ADMIN' ? 'SUPER ADMINISTRATOR (CITS)' : u.role === 'HOD' ? 'FACULTY VIEWER (HOD)' : u.role.replace('_', ' ')}
+                                                {roleBadge(u.role)}
                                             </span>
                                         </td>
                                         <td>{programmeLabel(u.realm_key)}</td>
@@ -349,7 +461,7 @@ export default function StaffManagementPage() {
                 )}
             </div>
 
-            {/* Editor access handed from a Faculty Editor to a Faculty Viewer */}
+            {/* Editor access handed from a Faculty Editor to a Faculty Timetable Officer */}
             {user.role === 'SUPER_ADMIN' && (
                 <div className={styles.section}>
                     <h3 className={styles.sectionTitle} data-tour="staff-handovers">
@@ -390,92 +502,7 @@ export default function StaffManagementPage() {
                 </div>
             )}
 
-            {isInviteModalOpen && (
-                <div className="modal-overlay" onClick={() => setIsInviteModalOpen(false)}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3>Invite Staff</h3>
-                            <button className="modal-close" onClick={() => setIsInviteModalOpen(false)}>✕</button>
-                        </div>
-                        <div className="modal-body">
-                            <div className={styles.modalFormGroup}>
-                                <label className={styles.modalFormLabel}>Staff Email Address</label>
-                                <input
-                                    className={styles.modalFormInput}
-                                    type="email"
-                                    required
-                                    value={inviteForm.email}
-                                    onChange={e => setInviteForm({ ...inviteForm, email: e.target.value })}
-                                    placeholder="professor@unilag.edu.ng"
-                                />
-                            </div>
-
-                            <div className={styles.modalFormGroup}>
-                                <label className={styles.modalFormLabel}>Assigned System Role</label>
-                                <select
-                                    className={styles.modalFormInput}
-                                    value={inviteForm.role}
-                                    onChange={e => setInviteForm({ ...inviteForm, role: e.target.value })}
-                                >
-                                    {user?.role === 'FACULTY_EDITOR' ? (
-                                        <option value="DEO">Departmental Examination Officer</option>
-                                    ) : (
-                                        <>
-                                            <option value="FACULTY_EDITOR">Faculty Editor</option>
-                                            <option value="FACULTY_VIEWER">Faculty Viewer</option>
-                                            <option value="HOD">Faculty Viewer (HOD)</option>
-                                            <option value="GS_ADMIN">General Studies Admin</option>
-                                            <option value="SUPER_ADMIN">Super Administrator</option>
-                                            <option value="SUPER_VIEWER">Super Administrator (View only)</option>
-                                            <option value="CITS_ADMIN">Super Administrator (CITS)</option>
-                                            <option value="DEO">Departmental Examination Officer</option>
-                                        </>
-                                    )}
-                                </select>
-                            </div>
-
-                            {isFacultyScopedRole(inviteForm.role) && user?.role !== 'FACULTY_EDITOR' && (
-                                <div className={styles.modalFormGroup}>
-                                    <label className={styles.modalFormLabel}>Assign Faculty Constraint</label>
-                                    <select
-                                        className={styles.modalFormInput}
-                                        value={inviteForm.facultyId}
-                                        onChange={e => setInviteForm({ ...inviteForm, facultyId: e.target.value })}
-                                    >
-                                        <option value="">Select Faculty...</option>
-                                        {faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                                    </select>
-                                </div>
-                            )}
-
-                            <div className={styles.modalFormGroup}>
-                                <label className={styles.modalFormLabel}>Restrict to Semester (Optional)</label>
-                                <select
-                                    className={styles.modalFormInput}
-                                    value={inviteForm.semesterId}
-                                    onChange={e => setInviteForm({ ...inviteForm, semesterId: e.target.value })}
-                                >
-                                    <option value="">Global / All Semesters</option>
-                                    {availableSemesters.map(s => <option key={s.id} value={s.id}>{s.name} ({s.sessionName})</option>)}
-                                </select>
-                            </div>
-
-                            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
-                                {isCrossRealmRole(inviteForm.role)
-                                    ? 'This role works across all programmes.'
-                                    : `This account will belong to the ${realmName} portal.`}
-                            </p>
-
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary" onClick={() => setIsInviteModalOpen(false)} disabled={isInviting}>Cancel</button>
-                            <button className="btn btn-primary" onClick={handleInvite} disabled={!inviteForm.email || (isFacultyScopedRole(inviteForm.role) && user?.role !== 'FACULTY_EDITOR' && !inviteForm.facultyId) || isInviting}>
-                                {isInviting ? 'Sending...' : 'Send Invitation Email'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {inviteModal}
 
             {editingUser && (
                 <div className="modal-overlay" onClick={closeEditRole}>

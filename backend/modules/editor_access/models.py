@@ -5,10 +5,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from core.base_model import Base
+from modules.auth.models import RoleEnum
 
 
 class EditorHandover(Base):
-    """A Faculty Editor handing their editor access to a Faculty Viewer.
+    """A Faculty Editor handing their editor access to a Faculty Timetable Officer.
 
     While a row is active (`ended_at` is NULL) the original editor is a Faculty
     Viewer and the holder is a Faculty Editor; only the original editor (or a
@@ -38,6 +39,9 @@ class EditorHandover(Base):
     # Snapshots, so the history still reads after an account is deleted.
     granted_by_email: Mapped[str] = mapped_column(String)
     holder_email: Mapped[str] = mapped_column(String)
+    # The holder's role before they received the access, restored when it ends:
+    # FTO, or FACULTY_VIEWER for handovers made before only FTOs could receive it.
+    holder_previous_role: Mapped[str] = mapped_column(String, server_default=RoleEnum.FACULTY_VIEWER.value)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # "returned" | "redirected" | "reversed_by_admin"

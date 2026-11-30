@@ -1,31 +1,33 @@
 <!-- page-roles: SUPER_ADMIN, FACULTY_EDITOR, FACULTY_VIEWER -->
 # Staff
 
-**Where:** Staff in the menu (`/staff`). **Who:** Super Admins, and Faculty Editors for their own faculty. A Faculty Viewer who has handed out or received editor access sees just that part.
+**Where:** Staff in the menu (`/staff`). **Who:** Super Admins, and Faculty Editors for their own faculty. A Faculty Editor who has handed their editor access over sees just their handover and the invite button.
 
 Who has access to UniSchedule in this programme, and what they can do. See [Roles](roles.md).
 
-<a id="staff-invite" data-roles="SUPER_ADMIN, FACULTY_EDITOR"></a>
+<a id="staff-invite" data-roles="SUPER_ADMIN, FACULTY_EDITOR, FACULTY_VIEWER"></a>
 ## Invite staff
 
 Send an invitation by email. Choose:
 
 - the person's **email address**;
-- their **role**;
+- their **role**. A Faculty Editor invites Departmental Examination Officers (DEOs) and Faculty Timetable Officers (FTOs);
 - their **faculty**, for faculty roles. A Faculty Editor's invitations are always for their own faculty;
 - optionally, the **semester** to restrict them to.
+
+Inviting stays with a faculty's original editor, even while they've handed their editor access over. Someone holding editor access given to them can't invite anyone.
 
 They receive a link to [set their password](signing-in.md#register-form). The link expires; an expired one can be revoked and sent again.
 
 <a id="staff-received" data-roles="FACULTY_EDITOR"></a>
 ## Editor access you hold
 
-Shown when a Faculty Editor has given you their access. You can do everything a Faculty Editor can, but only they can take it back or pass it on. See [Editor access handovers](roles.md#editor-access).
+Shown when a Faculty Editor has given you their access. You can do everything a Faculty Editor can except invite staff, which stays with them. Only they can take it back or pass it on; when they do, you're a Faculty Timetable Officer again. See [Editor access handovers](roles.md#editor-access).
 
 <a id="staff-your-access" data-roles="FACULTY_VIEWER"></a>
 ## Your editor access
 
-Shown to a Faculty Editor who has handed their access over. **Take it back**, or **give it to another Faculty Viewer** in your faculty.
+Shown to a Faculty Editor who has handed their access over. **Take it back**, or **give it to another Faculty Timetable Officer (FTO)** in your faculty. You can still [invite staff](#staff-invite) meanwhile.
 
 <a id="staff-invitations" data-roles="SUPER_ADMIN, FACULTY_EDITOR"></a>
 ## Pending invitations
@@ -45,7 +47,7 @@ Super Admin. Change someone's role, faculty or semester. It applies the next tim
 <a id="staff-grant" data-roles="FACULTY_EDITOR"></a>
 ### Grant editor access
 
-Faculty Editors, next to a Faculty Viewer in their faculty. Hands your editor access to them: they become the Faculty Editor and you become a Faculty Viewer until you take it back. HODs can't receive it.
+Faculty Editors, next to a Faculty Timetable Officer (FTO) in their faculty. Hands your editor access to them: they become the Faculty Editor and you become a Faculty Viewer until you take it back. Faculty Viewers and HODs can't receive it.
 
 <a id="staff-remove" data-roles="SUPER_ADMIN, FACULTY_EDITOR"></a>
 ### Remove access

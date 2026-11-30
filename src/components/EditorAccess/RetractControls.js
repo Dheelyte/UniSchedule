@@ -31,9 +31,9 @@ export default function RetractControls({ handover, candidates = [], onDone }) {
             </button>
 
             <div className={styles.field}>
-                <label className={styles.fieldLabel} htmlFor={`redirect-${handover.id}`}>Or give it to another Faculty Viewer</label>
+                <label className={styles.fieldLabel} htmlFor={`redirect-${handover.id}`}>Or give it to another Faculty Timetable Officer (FTO)</label>
                 {candidates.length === 0 ? (
-                    <span className={styles.muted}>There is no other Faculty Viewer in your faculty.</span>
+                    <span className={styles.muted}>There is no other Faculty Timetable Officer (FTO) in your faculty.</span>
                 ) : (
                     <div className={styles.inline}>
                         <select
@@ -43,7 +43,7 @@ export default function RetractControls({ handover, candidates = [], onDone }) {
                             onChange={e => setToId(e.target.value)}
                             disabled={busy}
                         >
-                            <option value="">Choose a Faculty Viewer…</option>
+                            <option value="">Choose an FTO…</option>
                             {candidates.map(c => <option key={c.id} value={c.id}>{c.email}</option>)}
                         </select>
                         <button type="button" className={styles.secondaryBtn} onClick={() => act(to)} disabled={busy || !to}>
