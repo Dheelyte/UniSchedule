@@ -66,6 +66,14 @@ def test_week_label():
     ("ENG 102 / ENG 102", ["ENG102"], [], ""),
     ("MAS 423 (MCB 7\nMCM 216 (MCB 5", ["MAS423", "MCM216"], ["MCB 7", "MCB 5"], ""),
     ("PHL 2O3", ["PHL203"], [], ""),
+    # Letters waiting for the next code's number (Management Sciences' exam sheet).
+    ("BUA 305/FIN/FIN-CM 313", ["BUA305", "FIN313", "FIN-CM313"], [], ""),
+    ("ACS/LAG-ACS 317", ["ACS317", "LAG-ACS317"], [], ""),
+    ("ACC/TAX/INS 411", ["ACC411", "TAX411", "INS411"], [], ""),
+    ("ACS 313/INS 313/LAG-FIN 321", ["ACS313", "INS313", "LAG-FIN321"], [], ""),
+    ("IRP 410/IRP 431", ["IRP410", "IRP431"], [], ""),
+    ("FBA 410/414", ["FBA410", "FBA414"], [], ""),
+    ("100 AND/ENG 400", ["ENG400"], [], "100"),
     ("SPORTS", [], [], "SPORTS"),
 ])
 def test_extract_codes(text, codes, notes, leftover):

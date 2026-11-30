@@ -194,6 +194,9 @@ _CODE = re.compile(
 _NOT_LETTERS = {"AND", "THE", "FOR", "ALL", "TO", "OF", "IN", "ON", "AT", "BY"}
 # A bare number after a slash takes the code before it: "FBA 410/414".
 _BARE = re.compile(r"\s*/\s*(\d{3})([A-Z])?(?![A-Z0-9])")  # used with .match(text, pos)
+# Department letters with no number, waiting for the next code's: the "FIN/" in
+# "FIN/FIN-CM 313" (FIN 313 and FIN-CM 313) or the "ACS/" in "ACS/LAG-ACS 317".
+_LETTERS_BEFORE = re.compile(r"(?:^|[\s/&,;+])((?:[A-Z]{2,4}\s*/\s*)+)$")
 # A bracket left open runs to the end of its line: "MAS 423 (MCB 7\nMCM 216 (MCB 5".
 _PAREN = re.compile(r"\(([^()\n]*)\)?")
 
@@ -253,7 +256,15 @@ def _scan(text: str) -> tuple[list[str], str]:
             leftover.append(text[pos:m.end()])
             pos = m.end()
             continue
-        leftover.append(text[pos:m.start()])
+        before = text[pos:m.start()]
+        waiting = _LETTERS_BEFORE.search(before)
+        if waiting:
+            words = re.findall(r"([A-Z]{2,4})\s*/", waiting.group(1))
+            if words and not any(w in _NOT_LETTERS for w in words):
+                # Each takes this code's number: FIN/FIN-CM 313 -> FIN313, FIN-CM313.
+                codes += [f"{w}{m.group(4)}{m.group(5) or ''}" for w in words]
+                before = before[:waiting.start(1)]
+        leftover.append(before)
         prefix = f"{m.group(1)}-" if m.group(1) else ""
         cm = "-CM" if m.group(3) else ""
         letters = m.group(2)
