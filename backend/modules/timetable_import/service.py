@@ -22,7 +22,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import BinaryIO
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import delete, func, or_, select, true, update
+from sqlalchemy import ARRAY, Integer, cast, delete, func, or_, select, true, update
 
 from modules.audit.service import AuditService
 from modules.auth.repository import AuthRepository
@@ -115,25 +115,30 @@ class TimetableImportService:
         replaced = plan["replaced"]
         if replaced:
             await self.repo.db.execute(delete(ScheduleItem).where(ScheduleItem.id.in_([s.id for s in replaced])))
-        created = []
-        for item in preview["items"]:
-            if item["blocking"]:
-                continue
-            for faculty_id in item["faculty_ids"]:
-                created.append(await self.repo.create_schedule_item(ScheduleItem(
-                    course_id=item["course_id"],
-                    room_ids=item["room_ids"],
-                    faculty_id=faculty_id,
-                    is_online=item.get("is_online", False),
-                    day_of_week=item["day_of_week"],
-                    start_time=item["start_time"],
-                    end_time=item["end_time"],
-                    type=options.item_type,
-                    week=item["week"],
-                    exam_date=item["exam_date"],
-                    semester_id=plan["semester"].id,
-                    realm_key=realm_key,
-                )))
+        # Saved in one batch: one at a time, a faculty's few hundred sessions meant as
+        # many round trips to the database, which ran past the API's 30-second limit.
+        created = [
+            ScheduleItem(
+                course_id=item["course_id"],
+                room_ids=item["room_ids"],
+                faculty_id=faculty_id,
+                is_online=item.get("is_online", False),
+                day_of_week=item["day_of_week"],
+                start_time=item["start_time"],
+                end_time=item["end_time"],
+                type=options.item_type,
+                week=item["week"],
+                exam_date=item["exam_date"],
+                semester_id=plan["semester"].id,
+                realm_key=realm_key,
+            )
+            for item in preview["items"]
+            if not item["blocking"]
+            for faculty_id in item["faculty_ids"]
+        ]
+        if created:
+            self.repo.db.add_all(created)
+            await self.repo.db.flush()
 
         record = TimetableImport(
             realm_key=realm_key,
@@ -268,8 +273,9 @@ class TimetableImportService:
 
         restored = []
         if record.replaced and not await self._replaced_later(record):
-            for old in record.replaced:
-                item = await self.repo.create_schedule_item(ScheduleItem(
+            # In one batch, like an import (see _apply_plan).
+            restored = [
+                ScheduleItem(
                     course_id=old["course_id"],
                     room_ids=old["room_ids"] or [],
                     faculty_id=old.get("faculty_id", record.faculty_id),
@@ -282,15 +288,24 @@ class TimetableImportService:
                     semester_id=record.semester_id,
                     realm_key=realm_key,
                     is_online=old.get("is_online", False),
-                ))
-                restored.append(item)
-                # An earlier import that added this session should still find it.
-                if old.get("id"):
-                    await self.repo.db.execute(
-                        update(TimetableImport)
-                        .where(TimetableImport.realm_key == realm_key, TimetableImport.created_ids.any(old["id"]))
-                        .values(created_ids=func.array_replace(TimetableImport.created_ids, old["id"], item.id))
+                )
+                for old in record.replaced
+            ]
+            self.repo.db.add_all(restored)
+            await self.repo.db.flush()
+            # An earlier import that added one of these sessions should still find it,
+            # under its new id.
+            new_id = {old["id"]: item.id for old, item in zip(record.replaced, restored) if old.get("id")}
+            if new_id:
+                earlier = (await self.repo.db.execute(
+                    select(TimetableImport).where(
+                        TimetableImport.realm_key == realm_key,
+                        # && is array overlap: any of these ids.
+                        TimetableImport.created_ids.op("&&")(cast(list(new_id), ARRAY(Integer))),
                     )
+                )).scalars().all()
+                for other in earlier:
+                    other.created_ids = [new_id.get(i, i) for i in other.created_ids]
 
         record.reverted_at = datetime.now(timezone.utc)
         record.reverted_by = _user_id(current_user)

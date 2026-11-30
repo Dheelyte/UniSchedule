@@ -714,3 +714,32 @@ async def test_day_numbers_out_of_order_are_pointed_out(faculty):
     assert any("DAY 2" in w and "after DAY 5" in w for w in preview["warnings"])
     # The dates written on the headers are still what's used.
     assert {(i["code"], i["exam_date"]) for i in preview["items"]} >= {("PHY101", "2027-02-05"), ("CVE203", "2027-02-01")}
+
+
+async def test_an_import_saves_its_sessions_in_one_batch(faculty):
+    """One insert per session meant hundreds of round trips to the database on a
+    big faculty file, past the API's 30-second limit ("Failed to fetch")."""
+    from sqlalchemy import event
+
+    from core.database import engine
+
+    rows = [["MONDAY"], ["Venue", "8-9am", "9-10am", "10-11am"]]
+    for n in range(12):
+        rows.append([f"RM {101 + n % 2}", "CVE 201" if n % 3 == 0 else None, "CVE 202" if n % 3 == 1 else None, "CVE 203" if n % 3 == 2 else None])
+    rows += [["TUESDAY"], ["Venue", "8-9am", "9-10am"], ["RM 101", "CVE 201", "CVE 202"], ["RM 102", "CVE 203", None]]
+    inserts = []
+
+    def count(conn, cursor, statement, *args):
+        if statement.lstrip().upper().startswith("INSERT INTO SCHEDULE_ITEMS"):
+            inserts.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", count)
+    try:
+        result = await _ok(await _send(faculty["admin"], "apply", _workbook(rows), faculty_id="ENG", item_type="lecture"))
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", count)
+    assert result["created"] >= 5
+    assert len(inserts) == 1
+    # Reverting restores and removes in batches too, and still works.
+    reverted = await _ok(await faculty["admin"].post(f"{API}/timetable-import/imports/{result['import_id']}/revert"))
+    assert reverted["removed"] == result["created"]
