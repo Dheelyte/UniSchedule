@@ -16,6 +16,7 @@ semester, or adds to it, in one transaction.
 from __future__ import annotations
 
 import collections
+from types import SimpleNamespace
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from typing import BinaryIO
@@ -377,8 +378,10 @@ class TimetableImportService:
             raise HTTPException(status_code=400, detail="That file couldn't be read. Upload an Excel (.xlsx), Word (.docx) or PDF file.")
         sheet = _choose_sheet(sheets, options.sheet)
 
-        courses = await self.repo.get_courses(realm_key=realm_key)
-        rooms = await self.repo.get_rooms(realm_key=realm_key)
+        # Plain rows of just what matching needs: UG has thousands of courses, and
+        # loading them all as ORM objects took imports past the Lambda's limits.
+        courses = _rows(await self.repo.course_code_rows(realm_key=realm_key))
+        rooms = _rows(await self.repo.room_rows(realm_key=realm_key))
         course_index = CourseIndex([CourseRef(c.id, c.code, c.title) for c in courses])
         room_index = RoomIndex(
             [RoomRef(r.id, r.name, r.capacity or 0, r.faculty_id, r.is_active) for r in rooms], faculty.id,
@@ -508,8 +511,9 @@ class TimetableImportService:
             return ids
 
         # What's there now
-        existing = await self.repo.get_schedule_items(realm_key=realm_key, semester_id=semester.id)
-        existing = [s for s in existing if s.type == options.item_type]
+        existing = _rows(await self.repo.schedule_item_rows(
+            realm_key=realm_key, semester_id=semester.id, item_type=options.item_type,
+        ))
         shared_ids = _shared_course_ids(existing, len(faculties))
         shared_skipped: collections.Counter = collections.Counter()
 
@@ -674,8 +678,10 @@ class TimetableImportService:
         sessions = {s.id: s for s in await self.cal_repo.get_sessions(realm_key=realm_key)}
         source_name = f"{sessions[source.session_id].name} {source.name}" if source.session_id in sessions else source.name
 
-        courses = await self.repo.get_courses(realm_key=realm_key)
-        rooms = await self.repo.get_rooms(realm_key=realm_key)
+        # Plain rows of just what matching needs: UG has thousands of courses, and
+        # loading them all as ORM objects took imports past the Lambda's limits.
+        courses = _rows(await self.repo.course_code_rows(realm_key=realm_key))
+        rooms = _rows(await self.repo.room_rows(realm_key=realm_key))
         course_index = CourseIndex([CourseRef(c.id, c.code, c.title) for c in courses])
         room_index = RoomIndex(
             [RoomRef(r.id, r.name, r.capacity or 0, r.faculty_id, r.is_active) for r in rooms], faculty.id if faculty else None,
@@ -685,8 +691,9 @@ class TimetableImportService:
         faculty_name = {f.id: f.name for f in faculties}
         answers = options.answers
 
-        old = [s for s in await self.repo.get_schedule_items(realm_key=realm_key, semester_id=source.id)
-               if s.type == options.item_type]
+        old = _rows(await self.repo.schedule_item_rows(
+            realm_key=realm_key, semester_id=source.id, item_type=options.item_type,
+        ))
         # One faculty's copy leaves out General Studies' courses, as an import does;
         # copying all faculties brings every faculty's copy of them along.
         source_shared = _shared_course_ids(old, len(faculties)) if faculty else set()
@@ -752,8 +759,9 @@ class TimetableImportService:
             if not faculty:
                 item["faculties"] = [faculty_name.get(f, f) if f else "No faculty (General Studies)" for f in item["faculty_ids"]]
 
-        existing = [s for s in await self.repo.get_schedule_items(realm_key=realm_key, semester_id=semester.id)
-                    if s.type == options.item_type]
+        existing = _rows(await self.repo.schedule_item_rows(
+            realm_key=realm_key, semester_id=semester.id, item_type=options.item_type,
+        ))
         if faculty:
             shared_now = _shared_course_ids(existing, len(faculties))
             own = [s for s in existing if s.faculty_id == faculty.id and s.course_id not in shared_now]
@@ -940,6 +948,12 @@ def _check_faculty_groups(items: list[dict], faculty_ids: list[str], faculty_nam
 def _is_gst(code: str) -> bool:
     """A General Studies course: GST or ENT codes (GST101, LAG-GST112, ENT211), as the exports count them."""
     return re.match(r"^(?:[A-Z]+-)?(?:GST|ENT)", code.strip().upper()) is not None
+
+
+def _rows(rows: list[dict]) -> list[SimpleNamespace]:
+    """Plain rows with attribute access, standing in for the ORM objects the plan
+    reads (s.course_id, c.code ...). Compared by value, which is unique by id."""
+    return [SimpleNamespace(**row) for row in rows]
 
 
 def _shared_course_ids(existing: list[ScheduleItem], faculty_count: int) -> set[int]:
