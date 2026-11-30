@@ -651,3 +651,66 @@ def test_ent_courses_count_as_general_studies_like_gst():
 
     assert all(_is_gst(c) for c in ("GST111", "LAG-GST112", "ENT211", "ent301"))
     assert not any(_is_gst(c) for c in ("ENS207", "PRM411", "ECN335", "CVE201"))
+
+
+async def test_an_import_lists_each_session_it_left_out_and_why(faculty):
+    admin = faculty["admin"]
+    await _ok(await admin.post(f"{API}/timetable/blocked-slots", json={
+        "name": "Assembly", "day_of_week": "Monday", "start_time": "10:00:00", "end_time": "11:00:00",
+        "semester_id": faculty["semester"]["id"],
+    }))
+    answers = {"courses": {"XYZ999": None}, "venues": {"Hall Z": []}}
+    result = await _ok(await _send(
+        admin, "apply", LECTURES, faculty_id="ENG", item_type="lecture", answers=answers, skip_blocked=True,
+    ))
+    left = result["left_out_sessions"]
+    assert sorted(s["code"] for s in left) == ["CVE202", "CVE203"]
+    assert all(s["when"] == "Monday, 10:00-11:00" and s["reasons"] for s in left)
+    assert any("Assembly" in r for r in left[0]["reasons"])
+
+
+async def test_adding_shows_the_courses_the_timetable_already_has(faculty):
+    admin, rooms, courses = faculty["admin"], faculty["rooms"], faculty["courses"]
+    # CVE 201 already has a Wednesday lecture in Engineering.
+    await _ok(await admin.post(f"{API}/timetable/schedule-items", json={
+        "course_id": courses["CVE201"]["id"], "room_ids": [rooms["Hall A"]["id"]], "faculty_id": "ENG",
+        "day_of_week": "Wednesday", "start_time": "12:00:00", "end_time": "13:00:00", "type": "lecture",
+        "semester_id": faculty["semester"]["id"],
+    }))
+    answers = {"courses": {"XYZ999": None}, "venues": {"Hall Z": []}}
+    added = await _ok(await _send(admin, "preview", LECTURES, faculty_id="ENG", item_type="lecture", mode="add", answers=answers))
+    assert added["already_scheduled"] == [
+        {"code": "CVE201", "now": ["Wednesday, 12:00-13:00"], "in_file": ["Monday, 08:00-10:00"]},
+    ]
+    # Replacing swaps them, so there's nothing to point out.
+    replaced = await _ok(await _send(admin, "preview", LECTURES, faculty_id="ENG", item_type="lecture", mode="replace", answers=answers))
+    assert replaced["already_scheduled"] == []
+
+
+async def test_suggestions_from_another_department_come_last_and_are_marked(faculty):
+    admin = faculty["admin"]
+    dept = (await _ok(await admin.get(f"{API}/timetable/departments")))[0]["id"]
+    for code in ("BUS323", "CVE323"):
+        await _ok(await admin.post(f"{API}/timetable/courses", json={"code": code, "title": code, "department_id": dept, "level": 300}))
+    sheet = _workbook([["MONDAY"], ["Venue", "8-9am", "9-10am"], ["RM 101", "CVA 323", None], ["RM 102", None, "LAG-CVE 323"]])
+    preview = await _ok(await _send(admin, "preview", sheet, faculty_id="ENG", item_type="lecture"))
+    questions = {q["code"]: q["suggestions"] for q in preview["questions"]["courses"]}
+    # CVA323: CVE323 is one letter off, so it's offered, marked as another department.
+    assert [(s["code"], s["other_department"]) for s in questions["CVA323"]] == [("CVE323", True)]
+    # LAG-CVE323 is CVE323 with a prefix: offered first, as the same department.
+    assert [(s["code"], s["other_department"]) for s in questions["LAG-CVE323"]][0] == ("CVE323", False)
+
+
+async def test_day_numbers_out_of_order_are_pointed_out(faculty):
+    sheet = _workbook([
+        ["VENUE", "DAY 1: MONDAY, 25 JANUARY 2027", None, "DAY 3: WEDNESDAY, 27 JANUARY 2027"],
+        ["TIME", "9am - 12pm", "12pm - 3pm", "9am - 12pm"],
+        ["RM 101", "CVE 201", None, "CVE 202"],
+        ["VENUE", "DAY 5: MONDAY, 01 FEBRUARY 2027", None, "DAY 2: FRIDAY, 05 FEBRUARY 2027"],
+        ["TIME", "9am - 12pm", "12pm - 3pm", "9am - 12pm"],
+        ["RM 101", "CVE 203", None, "PHY 101"],
+    ])
+    preview = await _ok(await _send(faculty["admin"], "preview", sheet, faculty_id="ENG", item_type="exam"))
+    assert any("DAY 2" in w and "after DAY 5" in w for w in preview["warnings"])
+    # The dates written on the headers are still what's used.
+    assert {(i["code"], i["exam_date"]) for i in preview["items"]} >= {("PHY101", "2027-02-05"), ("CVE203", "2027-02-01")}

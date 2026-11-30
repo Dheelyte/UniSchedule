@@ -133,3 +133,36 @@ def test_sheet_without_a_timetable():
     ws = _sheet([["Year", "RGDP"], [1990, 21680.2]])
     result = read_sheet(ws)
     assert (result.shape, result.entries) == ("none", [])
+
+
+def test_every_exam_day_header_gets_its_own_number_across_weeks(monkeypatch):
+    """Three weeks of exam days across the top, the shape of a faculty's exam sheet.
+
+    The reader once numbered headers by id(label); when a freed header's
+    address was reused, two days shared a number and the import dated one
+    day's exams with the other's date (Week 3's Monday exams landed on its
+    Wednesday). Making every id() the same simulates the worst reuse.
+    """
+    from modules.timetable_import import reader
+
+    monkeypatch.setattr(reader, "id", lambda obj: 1, raising=False)
+    rows = []
+    days = [("MONDAY", 25, "JANUARY"), ("WEDNESDAY", 27, "JANUARY"), ("MONDAY", 1, "FEBRUARY"),
+            ("WEDNESDAY", 3, "FEBRUARY"), ("MONDAY", 8, "FEBRUARY"), ("WEDNESDAY", 10, "FEBRUARY")]
+    for week in range(3):
+        (d1, n1, m1), (d2, n2, m2) = days[2 * week], days[2 * week + 1]
+        rows += [
+            [f"WEEK {week + 1}", f"DAY {4 * week + 1}: {d1}, {n1:02d} {m1}, 2027", None, f"DAY {4 * week + 3}: {d2}, {n2:02d} {m2}, 2027"],
+            ["VENUE", "9am - 12pm", "12pm - 3pm", "9am - 12pm"],
+            ["ROOM 1", f"ACC {401 + week}", f"INS {411 + week}", f"TAX {421 + week}"],
+        ]
+    entries = read_sheet(_sheet(rows)).entries
+    seq_by_date = {}
+    for e in entries:
+        seq_by_date.setdefault(e.date, set()).add(e.day_seq)
+    # One number per day, and no two days share one.
+    assert all(len(s) == 1 for s in seq_by_date.values())
+    numbers = [next(iter(s)) for _, s in sorted(seq_by_date.items())]
+    assert numbers == sorted(set(numbers)) and len(numbers) == 6
+    week3_monday = [e for e in entries if e.date == date(2027, 2, 8)]
+    assert [e.codes for e in week3_monday] == [["ACC403"], ["INS413"]]

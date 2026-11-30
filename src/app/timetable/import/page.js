@@ -61,6 +61,8 @@ function TimetableImport() {
     const [faculties, setFaculties] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [courses, setCourses] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [creating, setCreating] = useState(null); // the unknown code a course is being created for
 
     const allowed = user?.role === 'SUPER_ADMIN';
 
@@ -79,10 +81,12 @@ function TimetableImport() {
             apiClient.get('/timetable/faculties'),
             apiClient.get('/timetable/rooms'),
             apiClient.get('/timetable/courses'),
-        ]).then(([f, r, c]) => {
+            apiClient.get('/timetable/departments?all=true'),
+        ]).then(([f, r, c, d]) => {
             setFaculties(f || []);
             setRooms(r || []);
             setCourses(c || []);
+            setDepartments(d || []);
         }).catch((e) => addToast({ type: 'error', title: 'Error', message: e?.message || 'Failed to load faculties, rooms and courses.' }));
     }, [allowed]);
 
@@ -453,6 +457,24 @@ function TimetableImport() {
                     {preview.warnings.length > 0 && (
                         <div className={styles.notice}>{preview.warnings.map((w) => <div key={w}>{w}</div>)}</div>
                     )}
+                    {mode === 'add' && preview.already_scheduled?.length > 0 && (
+                        <div className={styles.notice} data-testid="import-already-scheduled">
+                            <strong>
+                                {preview.already_scheduled.length} course{preview.already_scheduled.length === 1 ? ' is' : 's are'} already
+                                in this timetable.
+                            </strong>{' '}
+                            Adding keeps their current {itemType}s, and a session in the file that repeats one is left out. To use the
+                            file&apos;s times instead, replace the timetable.
+                            <ul className={styles.alreadyList}>
+                                {preview.already_scheduled.map((c) => (
+                                    <li key={c.code}>
+                                        <code>{c.code}</code>: now {c.now.join('; ')}. In the file: {c.in_file.join('; ')}.
+                                    </li>
+                                ))}
+                            </ul>
+                            <button className="btn btn-secondary" onClick={() => setMode('replace')}>Replace it instead</button>
+                        </div>
+                    )}
                     {mode === 'replace' && preview.diff.missing_courses.length > 0 && (
                         <div className={styles.notice}>
                             <strong>Not in this file:</strong> {preview.diff.missing_courses.join(', ')}.{' '}
@@ -492,14 +514,33 @@ function TimetableImport() {
                                 <Question key={c.code} title={<>Which course is <code>{c.code}</code>?</>}
                                     detail={c.examples.map((x) => `${x.sheet} row ${x.row}: “${x.text}”`).join(' · ')}>
                                     {c.suggestions.map((s) => (
-                                        <button key={s.id} className="btn btn-secondary" onClick={() => setCourseAnswer(c.code, s.id)}>
+                                        <button key={s.id} className="btn btn-secondary" onClick={() => setCourseAnswer(c.code, s.id)}
+                                            title={s.other_department ? `${s.code} is another department's course` : undefined}>
                                             {s.code} <span className={styles.muted}>{s.title}</span>
+                                            {s.other_department && <span className={styles.otherDept}>other department</span>}
                                         </button>
                                     ))}
                                     <Picker placeholder="Search all courses…"
                                         items={courses} label={(x) => `${x.code} — ${x.title}`}
                                         onPick={(x) => setCourseAnswer(c.code, x.id)} />
+                                    <button className="btn btn-secondary" onClick={() => setCreating(creating === c.code ? null : c.code)}
+                                        data-testid={`import-create-${c.code}`}>
+                                        Create this course
+                                    </button>
                                     <button className="btn btn-secondary" onClick={() => setCourseAnswer(c.code, null)}>Leave it out</button>
+                                    {creating === c.code && (
+                                        <CreateCourse
+                                            code={c.code}
+                                            departments={departments}
+                                            facultyId={facultyId}
+                                            onCancel={() => setCreating(null)}
+                                            onCreated={(course) => {
+                                                setCourses((list) => [...list, course]);
+                                                setCreating(null);
+                                                setCourseAnswer(c.code, course.id);
+                                            }}
+                                        />
+                                    )}
                                 </Question>
                             ))}
 
@@ -672,6 +713,18 @@ function ImportDone({ imported, itemType, onDismiss }) {
                     {imported.left_out ? `, ${imported.left_out} left out` : ''}.
                     {' '}You can revert it from Past imports below until you approve it.
                 </p>
+                {imported.left_out_sessions?.length > 0 && (
+                    <details className={styles.leftOut} open data-testid="import-left-out">
+                        <summary>Left out ({imported.left_out_sessions.length}): not added to the timetable</summary>
+                        <ul>
+                            {imported.left_out_sessions.map((s, n) => (
+                                <li key={`${s.code}-${s.when}-${n}`}>
+                                    <code>{s.code}</code>, {s.when}: {s.reasons.join('; ') || 'could not be scheduled'}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                )}
             </div>
             <div className={styles.doneActions}>
                 <Link className="btn btn-secondary" href={itemType === 'exam' ? '/timetable/exams' : '/timetable/lectures'}>
@@ -773,6 +826,84 @@ function Stat({ label, value, tone }) {
         <div className={styles.stat}>
             <span className={`${styles.statValue} ${tone ? styles[tone] : ''}`}>{value}</span>
             <span className={styles.muted}>{label}</span>
+        </div>
+    );
+}
+
+/**
+ * Create a course the file names but the programme doesn't have yet, then use it
+ * for that code. The code is the file's; the rest is asked here.
+ */
+function CreateCourse({ code, departments, facultyId, onCreated, onCancel }) {
+    const { realmConfig } = useAuth();
+    const levels = realmConfig?.levels || [];
+    const semesterNames = realmConfig?.semester_names || [];
+    const guessLevel = Number((code.match(/(\d)\d\d[A-Z]?$/) || [])[1]) * 100;
+    const ownDepartments = departments.filter((d) => d.faculty_id === facultyId);
+    const [form, setForm] = useState({
+        title: '',
+        departmentId: ownDepartments[0]?.id ? String(ownDepartments[0].id) : '',
+        level: levels.includes(guessLevel) ? guessLevel : levels[0] ?? '',
+        semester: semesterNames[0] || '',
+    });
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+    const save = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const course = await apiClient.post('/timetable/courses', {
+                code,
+                title: form.title.trim(),
+                department_id: Number(form.departmentId),
+                level: Number(form.level),
+                semester: form.semester || null,
+                scope: 'DEPARTMENTAL',
+            });
+            onCreated(course);
+        } catch (e) {
+            setError(e?.message || "The course couldn't be created.");
+        } finally {
+            setBusy(false);
+        }
+    };
+    const list = ownDepartments.length ? ownDepartments : departments;
+    return (
+        <div className={styles.createCourse}>
+            <div className={styles.createRow}>
+                <label className={styles.field}>
+                    <span className="form-label">Title</span>
+                    <input className="form-input" value={form.title} placeholder={`e.g. the title of ${code}`}
+                        onChange={(e) => setForm({ ...form, title: e.target.value })} autoFocus />
+                </label>
+                <label className={styles.field}>
+                    <span className="form-label">Department</span>
+                    <select className="form-select" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+                        <option value="">Choose a department…</option>
+                        {list.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                </label>
+                <label className={styles.field}>
+                    <span className="form-label">Level</span>
+                    <select className="form-select" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
+                        {levels.map((l) => <option key={l} value={l}>{l}</option>)}
+                    </select>
+                </label>
+                <label className={styles.field}>
+                    <span className="form-label">Semester</span>
+                    <select className="form-select" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })}>
+                        <option value="">Not set</option>
+                        {semesterNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                </label>
+            </div>
+            {error && <div className={styles.warning}>{error}</div>}
+            <div className={styles.answers}>
+                <button className="btn btn-primary" disabled={busy || !form.title.trim() || !form.departmentId} onClick={save}>
+                    {busy ? 'Creating...' : `Create ${code}`}
+                </button>
+                <button className="btn btn-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+            </div>
         </div>
     );
 }
