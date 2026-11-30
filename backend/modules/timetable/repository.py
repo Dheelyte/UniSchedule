@@ -116,6 +116,20 @@ class TimetableRepository:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def room_rows(self, *, realm_key: str) -> list[dict]:
+        """get_rooms as plain rows of the fields an import matches on, in the same order."""
+        query = (
+            select(Room.id, Room.name, Room.capacity, Room.faculty_id, Room.is_active)
+            .where(Room.realm_key == realm_key)
+            .order_by(Room.display_order.asc(), Room.name.asc())
+        )
+        return [dict(row) for row in (await self.db.execute(query)).mappings()]
+
+    async def course_code_rows(self, *, realm_key: str) -> list[dict]:
+        """Every course of the realm as a plain row of the fields an import matches on (id, code, title, scope)."""
+        query = select(Course.id, Course.code, Course.title, Course.scope).where(Course.realm_key == realm_key)
+        return [dict(row) for row in (await self.db.execute(query)).mappings()]
+
     async def get_room(self, id: int, *, realm_key: str) -> Room | None:
         result = await self.db.execute(select(Room).where(Room.id == id, Room.realm_key == realm_key))
         return result.scalar_one_or_none()
