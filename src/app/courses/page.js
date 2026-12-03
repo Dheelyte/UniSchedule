@@ -347,7 +347,7 @@ export default function CoursesPage() {
             {/* Results Count */}
             <div className={styles.resultCount} data-tour="courses-count">
                 Showing <strong>{filteredCourses.length}</strong> of {getCoursesWithDetails.length} courses
-                {filterScope && <span style={{ marginLeft: 6, color: filterScope === SCOPES.UNIVERSITY_WIDE ? '#eab308' : filterScope === SCOPES.INTERFACULTY ? '#6366f1' : 'var(--color-text-muted)' }}>• {filterScope === SCOPES.UNIVERSITY_WIDE ? 'University-Wide' : filterScope === SCOPES.INTERFACULTY ? 'Interfaculty' : 'Departmental'} courses</span>}
+                {filterScope && <span style={{ marginLeft: 6, color: filterScope === SCOPES.UNIVERSITY_WIDE ? 'var(--tone-amber)' : filterScope === SCOPES.INTERFACULTY ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>• {filterScope === SCOPES.UNIVERSITY_WIDE ? 'University-Wide' : filterScope === SCOPES.INTERFACULTY ? 'Interfaculty' : 'Departmental'} courses</span>}
             </div>
 
             {/* Table */}
@@ -432,9 +432,9 @@ export default function CoursesPage() {
                                             );
                                         }
                                         if (isCrossEnrollable && myEnrollments.length > 0) {
-                                            return <span style={{ fontSize: '0.78rem', color: '#16a34a', fontWeight: 500 }}>Taken ({myEnrollments.length})</span>;
+                                            return <span style={{ fontSize: '0.78rem', color: 'var(--tone-green)', fontWeight: 500 }}>Taken ({myEnrollments.length})</span>;
                                         }
-                                        return <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>—</span>;
+                                        return <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>—</span>;
                                     })()}
                                 </td>
                             </tr>
@@ -506,7 +506,7 @@ export default function CoursesPage() {
 
                             {/* Info notes per scope */}
                             {form.scope === SCOPES.INTERFACULTY && (
-                                <div className={styles.infoNote} style={{ background: 'rgba(99, 102, 241, 0.08)', borderColor: 'rgba(99, 102, 241, 0.18)', color: '#818cf8' }}>
+                                <div className={styles.infoNote} style={{ background: 'rgba(99, 102, 241, 0.08)', borderColor: 'rgba(99, 102, 241, 0.18)', color: 'var(--tone-indigo)' }}>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
                                     This course belongs to the selected department but will be visible to all faculties.
                                 </div>

@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast/Toast';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import AuthPanel, { authStyles as styles } from '@/components/Public/AuthPanel';
+import PasswordInput from '@/components/Public/PasswordInput';
 import { loginPath } from '@/lib/realm';
 
 
@@ -90,28 +91,22 @@ export default function RegisterPage() {
             <form className={styles.form} onSubmit={handleSubmit}>
                 <div className={styles.field}>
                     <label className={styles.label} htmlFor="password">Password</label>
-                    <input
-                        type="password"
+                    <PasswordInput
                         id="password"
-                        className={styles.input}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                         autoComplete="new-password"
-                        placeholder="••••••••"
                     />
                 </div>
                 <div className={styles.field}>
                     <label className={styles.label} htmlFor="confirmPassword">Confirm password</label>
-                    <input
-                        type="password"
+                    <PasswordInput
                         id="confirmPassword"
-                        className={styles.input}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         autoComplete="new-password"
-                        placeholder="••••••••"
                     />
                 </div>
                 <button type="submit" className={styles.button} disabled={loading}>

@@ -111,6 +111,42 @@
 	border-color: var(--blue-strong);
 }
 
+/* Password box with a show/hide eye button inside it, on the right. */
+.passwordWrap {
+	position: relative;
+}
+
+.passwordInput {
+	padding-right: 46px;
+}
+
+.revealBtn {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	transform: translateY(-50%);
+	width: 34px;
+	height: 34px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ink-3);
+	cursor: pointer;
+}
+
+.revealBtn:hover {
+	color: var(--ink);
+	background: var(--blue-pale);
+}
+
+.revealBtn:focus-visible {
+	outline: 2px solid var(--blue);
+	outline-offset: 1px;
+}
+
 .codeInput {
 	text-align: center;
 	letter-spacing: 0.5em;

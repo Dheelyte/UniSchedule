@@ -1,4 +1,5 @@
 import logging
+import sys
 
 from fastapi import APIRouter, Depends, Response, HTTPException, status
 from core.security import verify_password
@@ -204,6 +205,13 @@ async def request_password_reset(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 "We couldn't send the reset email right now. Try again in a few minutes.",
             )
+    elif settings.ENVIRONMENT == "dev":
+        # Development only: say why no code appeared. The response stays the same.
+        print(
+            f"\n  PASSWORD RESET: no account for {request_data.email}, so no code was made (dev only)\n",
+            file=sys.stderr,
+            flush=True,
+        )
     # Always return success to prevent email enumeration
     return MsgResponse(
         message="If the email exists, a password reset code has been sent"

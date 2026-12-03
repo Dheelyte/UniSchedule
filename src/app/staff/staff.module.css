@@ -27,13 +27,13 @@
 .pageTitle {
     font-size: 1.75rem;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--color-text);
     margin-bottom: 8px;
     letter-spacing: -0.02em;
 }
 
 .pageSub {
-    color: #64748b;
+    color: var(--color-text-secondary);
     font-size: 0.95rem;
     max-width: 600px;
     line-height: 1.5;
@@ -67,9 +67,9 @@
 }
 
 .btnDangerOutlined {
-    color: #ef4444;
+    color: var(--color-danger);
     background: transparent;
-    border: 1px solid #fca5a5;
+    border: 1px solid var(--color-danger-border);
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 0.85rem;
@@ -78,14 +78,14 @@
 }
 
 .btnDangerOutlined:hover {
-    background: #fef2f2;
+    background: var(--color-danger-bg);
     border-color: #ef4444;
 }
 
 .btnSecondaryOutlined {
-    color: #334155;
+    color: var(--color-text-secondary);
     background: transparent;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-border-strong);
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 0.85rem;
@@ -94,7 +94,7 @@
 }
 
 .btnSecondaryOutlined:hover {
-    background: #f8fafc;
+    background: var(--color-bg-subtle);
     border-color: #64748b;
 }
 
@@ -105,16 +105,16 @@
 }
 
 .modalReadOnly {
-    background: #f8fafc;
-    color: #64748b;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
 }
 
 /* Sections */
 .section {
-    background: white;
+    background: var(--color-bg-card);
     border-radius: 16px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--color-border);
     padding: 24px;
     margin-bottom: 32px;
 }
@@ -122,7 +122,7 @@
 .sectionTitle {
     font-size: 1.25rem;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--color-text);
     margin-bottom: 20px;
     display: flex;
     align-items: center;
@@ -138,9 +138,9 @@
     margin-bottom: 24px;
     padding: 12px 16px;
     border-radius: 12px;
-    border: 1px solid #fcd34d;
-    background: #fffbeb;
-    color: #92400e;
+    border: 1px solid var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--tone-amber);
     font-size: 0.88rem;
     line-height: 1.5;
 }
@@ -161,16 +161,16 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #64748b;
+    color: var(--color-text-secondary);
     padding: 12px 16px;
-    border-bottom: 2px solid #e2e8f0;
+    border-bottom: 2px solid var(--color-border);
 }
 
 .table td {
     padding: 16px;
     font-size: 0.9rem;
-    color: #334155;
-    border-bottom: 1px solid #f1f5f9;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .table tr:last-child td {
@@ -182,32 +182,32 @@
 }
 
 .table tr:hover {
-    background-color: #f8fafc;
+    background-color: var(--color-bg-subtle);
 }
 
 .roleBadge {
     display: inline-block;
     padding: 4px 10px;
-    background-color: #ede9fe;
-    color: #6d28d9;
+    background-color: var(--tone-violet-bg);
+    color: var(--tone-violet);
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 600;
 }
 
 .roleBadgeAdmin {
-    background-color: #fce7f3;
-    color: #be185d;
+    background-color: var(--tone-pink-bg);
+    color: var(--tone-pink);
 }
 
 .tokenField {
-    background: #f8fafc;
+    background: var(--color-bg-subtle);
     padding: 6px 10px;
     border-radius: 6px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-border);
     font-family: monospace;
     font-size: 0.85rem;
-    color: #475569;
+    color: var(--color-text-secondary);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -218,7 +218,7 @@
 .copyBtn {
     background: transparent;
     border: none;
-    color: #64748b;
+    color: var(--color-text-secondary);
     cursor: pointer;
     padding: 4px;
     border-radius: 4px;
@@ -229,17 +229,17 @@
 
 .copyBtn:hover {
     color: #3b82f6;
-    background: #eff6ff;
+    background: var(--color-primary-bg);
 }
 
 /* Layout State */
 .emptyState {
     text-align: center;
     padding: 40px 20px;
-    color: #64748b;
-    background: #f8fafc;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-subtle);
     border-radius: 12px;
-    border: 1px dashed #cbd5e1;
+    border: 1px dashed var(--color-border-strong);
 }
 
 /* Modal layout extensions */
@@ -252,16 +252,16 @@
     margin-bottom: 6px;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #334155;
+    color: var(--color-text-secondary);
 }
 
 .modalFormInput {
     width: 100%;
     padding: 10px 14px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-border-strong);
     border-radius: 8px;
     font-size: 0.95rem;
-    color: #0f172a;
+    color: var(--color-text);
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 

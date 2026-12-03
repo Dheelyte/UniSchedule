@@ -1,3 +1,5 @@
+import sys
+
 from fastapi_mail import (
     ConnectionConfig,
     FastMail,
@@ -117,9 +119,17 @@ class EmailService:
         )
 
         if settings.ENVIRONMENT == "dev":
-            print(f"[DEBUG] Sending notification email to {recipients}: {title}. Code: {code}")
-            if settings.MAIL_SERVER == "test":
-                print("[DEBUG] Mock notification email sent")
+            # No email in development: show the code in the backend's terminal.
+            # stderr and flush, so it appears at once even when output is piped.
+            rule = "=" * 56
+            print(
+                f"\n{rule}\n"
+                f"  PASSWORD RESET CODE for {recipients[0]}: {code}\n"
+                f"  (dev only, no email sent; expires in {settings.PASSWORD_RESET_CODE_EXPIRE_MINUTES} min)\n"
+                f"{rule}\n",
+                file=sys.stderr,
+                flush=True,
+            )
             return
 
         await FastMail(conf).send_message(msg, template_name="password_reset_email.html")

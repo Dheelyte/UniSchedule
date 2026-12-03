@@ -90,7 +90,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     background: rgba(139, 92, 246, 0.12);
-    color: #a78bfa;
+    color: var(--tone-violet);
 }
 
 /* Special faculty toggle (add/edit faculty modal) */
@@ -197,7 +197,7 @@
 }
 
 .deptRow td {
-    background: rgba(0,0,0,0.02);
+    background: var(--color-hover-subtle);
 }
 
 .deptList {

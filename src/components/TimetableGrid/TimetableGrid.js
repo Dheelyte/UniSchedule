@@ -44,18 +44,19 @@ function listDays(days) {
     return days.length > 1 ? `${days.slice(0, -1).join(', ')} or ${days[days.length - 1]}` : days[0];
 }
 
-// Color palette for course blocks (light mode)
+// Color palette for course blocks. `text` is a theme token (see globals.css)
+// so the course code stays readable in light and dark mode.
 const COLORS = [
-    { bg: 'rgba(99, 102, 241, 0.1)', border: '#6366f1', text: '#4f46e5' },
-    { bg: 'rgba(8, 145, 178, 0.1)', border: '#0891b2', text: '#0e7490' },
-    { bg: 'rgba(5, 150, 105, 0.1)', border: '#059669', text: '#047857' },
-    { bg: 'rgba(217, 119, 6, 0.1)', border: '#d97706', text: '#b45309' },
-    { bg: 'rgba(139, 92, 246, 0.1)', border: '#8b5cf6', text: '#7c3aed' },
-    { bg: 'rgba(219, 39, 119, 0.1)', border: '#db2777', text: '#be185d' },
-    { bg: 'rgba(37, 99, 235, 0.1)', border: '#2563eb', text: '#1d4ed8' },
-    { bg: 'rgba(22, 163, 74, 0.1)', border: '#16a34a', text: '#15803d' },
-    { bg: 'rgba(234, 88, 12, 0.1)', border: '#ea580c', text: '#c2410c' },
-    { bg: 'rgba(220, 38, 38, 0.1)', border: '#dc2626', text: '#b91c1c' },
+    { bg: 'rgba(99, 102, 241, 0.1)', border: '#6366f1', text: 'var(--tone-indigo)' },
+    { bg: 'rgba(8, 145, 178, 0.1)', border: '#0891b2', text: 'var(--tone-cyan)' },
+    { bg: 'rgba(5, 150, 105, 0.1)', border: '#059669', text: 'var(--tone-emerald)' },
+    { bg: 'rgba(217, 119, 6, 0.1)', border: '#d97706', text: 'var(--tone-amber)' },
+    { bg: 'rgba(139, 92, 246, 0.1)', border: '#8b5cf6', text: 'var(--tone-violet)' },
+    { bg: 'rgba(219, 39, 119, 0.1)', border: '#db2777', text: 'var(--tone-pink)' },
+    { bg: 'rgba(37, 99, 235, 0.1)', border: '#2563eb', text: 'var(--tone-blue)' },
+    { bg: 'rgba(22, 163, 74, 0.1)', border: '#16a34a', text: 'var(--tone-green)' },
+    { bg: 'rgba(234, 88, 12, 0.1)', border: '#ea580c', text: 'var(--tone-orange)' },
+    { bg: 'rgba(220, 38, 38, 0.1)', border: '#dc2626', text: 'var(--tone-red)' },
 ];
 
 function getColor(index) {
@@ -301,32 +302,122 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
 
     const [flashScheduleId, setFlashScheduleId] = useState(null);
     const flashTimerRef = useRef(null);
-    const eventNodeRefs = useRef(new Map());
+    const eventNodeRefs = useRef(new Map()); // session id -> Set of its blocks on screen
 
     useEffect(() => () => {
         if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
     }, []);
 
-    const jumpToFirstConflict = () => {
-        if (!firstConflictItem) return;
-        // Clear filters that could be hiding the conflicting item.
-        setFilterFaculty('');
-        setFilterDept('');
-        if (mode === 'exam') {
-            setCurrentDate(firstConflictItem.examDate || `legacy:${firstConflictItem.day}`);
-        } else if (firstConflictItem.day) {
-            setCurrentDay(firstConflictItem.day);
+    // Show one session: open its day (or exam date), scroll to it and flash it.
+    const jumpToItem = (item) => {
+        if (!item) return;
+        // Clear filters that would hide it.
+        if (filterFaculty && item.facultyId !== filterFaculty) {
+            setFilterFaculty('');
+            setFilterDept('');
+        } else if (filterDept && item.departmentId !== Number(filterDept)) {
+            setFilterDept('');
         }
-        setFlashScheduleId(firstConflictItem.id);
+        if (mode === 'exam') {
+            setCurrentDate(item.examDate || `legacy:${item.day}`);
+        } else if (item.day) {
+            setCurrentDay(item.day);
+        }
+        setFlashScheduleId(item.id);
+        setVenueNav(null);
         // Allow the grid to re-render after the day/date change before scrolling.
-        requestAnimationFrame(() => {
-            const node = eventNodeRefs.current.get(firstConflictItem.id);
-            if (node && typeof node.scrollIntoView === 'function') {
-                node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            // A session in several venues has a block in each room's row (all flash).
+            // Scroll to the top one, and offer Prev/Next to visit the others.
+            const nodes = orderedBlocks(item.id);
+            scrollToBlock(nodes[0]);
+            if (nodes.length > 1) {
+                setVenueNav({
+                    itemId: item.id,
+                    code: item.courseCode,
+                    rooms: nodes.map((n) => ({ id: n.dataset.roomId, name: n.dataset.roomName })),
+                    index: 0,
+                });
             }
-        });
+        }));
         if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
         flashTimerRef.current = setTimeout(() => setFlashScheduleId(null), 2400);
+    };
+
+    // A session's blocks on screen, top to bottom (one per venue).
+    const orderedBlocks = (id) => [...(eventNodeRefs.current.get(id) || [])]
+        .filter((n) => n.isConnected)
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+
+    const scrollToBlock = (node) => {
+        if (node && typeof node.scrollIntoView === 'function') {
+            node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+    };
+
+    // Stepping through the venues of a session in several rooms.
+    const [venueNav, setVenueNav] = useState(null); // { itemId, code, rooms: [{ id, name }], index }
+
+    const stepVenue = (delta) => {
+        if (!venueNav) return;
+        const count = venueNav.rooms.length;
+        const index = (venueNav.index + delta + count) % count;
+        const target = venueNav.rooms[index];
+        const node = orderedBlocks(venueNav.itemId).find((n) => n.dataset.roomId === target.id);
+        if (!node) {
+            setVenueNav(null);
+            return;
+        }
+        scrollToBlock(node);
+        setVenueNav({ ...venueNav, index });
+    };
+
+    const jumpToFirstConflict = () => jumpToItem(firstConflictItem);
+
+    // Course search: matches a course's code or title, ignoring case and spaces
+    // ("csc 301" finds CSC301), across every day or date of this timetable.
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchActive, setSearchActive] = useState(0);
+    const searchNeedle = searchQuery.trim().toLowerCase();
+    const searchMatches = useMemo(() => {
+        if (!searchNeedle) return [];
+        const squash = (v) => String(v || '').toLowerCase().replace(/\s+/g, '');
+        const needle = squash(searchNeedle);
+        const dayIndex = new Map(activeDays.map((d, i) => [d, i]));
+        return allModeSchedules
+            .filter((s) => squash(s.courseCode).includes(needle) || String(s.courseTitle || '').toLowerCase().includes(searchNeedle))
+            .sort((a, b) =>
+                String(a.courseCode).localeCompare(String(b.courseCode))
+                || (mode === 'exam'
+                    ? String(a.examDate || '').localeCompare(String(b.examDate || ''))
+                    : (dayIndex.get(a.day) ?? 99) - (dayIndex.get(b.day) ?? 99))
+                || String(a.startTime).localeCompare(String(b.startTime)));
+    }, [searchNeedle, allModeSchedules, activeDays, mode]);
+    const searchMatchIds = useMemo(() => new Set(searchMatches.map((s) => s.id)), [searchMatches]);
+    const SEARCH_LIMIT = 50;
+
+    const pickSearchResult = (item) => {
+        setSearchOpen(false);
+        jumpToItem(item);
+    };
+
+    const onSearchKeyDown = (e) => {
+        const shown = Math.min(searchMatches.length, SEARCH_LIMIT);
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setSearchOpen(true);
+            setSearchActive((i) => (shown ? (i + 1) % shown : 0));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setSearchActive((i) => (shown ? (i - 1 + shown) % shown : 0));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (shown) pickSearchResult(searchMatches[Math.min(searchActive, shown - 1)]);
+        } else if (e.key === 'Escape') {
+            if (searchOpen) setSearchOpen(false);
+            else setSearchQuery('');
+        }
     };
 
     // Filtered mode schedules (respecting faculty, dept, week) but independent of day
@@ -370,6 +461,10 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
         }
         return filteredModeSchedules.filter(s => s.day === currentDay);
     }, [filteredModeSchedules, currentDay, currentDate, mode]);
+
+    // The venue stepper only shows while its session is on the day/date in view.
+    const activeVenueNav = venueNav && daySchedules.some((s) => s.id === venueNav.itemId) ? venueNav : null;
+    const currentVenueId = activeVenueNav ? activeVenueNav.rooms[activeVenueNav.index].id : null;
 
     // Other realms' sessions of this type on the current day/date. They are
     // drawn read-only and never counted as this realm's items.
@@ -956,9 +1051,9 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
         <div className={styles.container}>
             {readOnly && readOnlyReasons.length > 0 && (
                 <div data-tour="grid-readonly" style={{
-                    background: '#fef9c3', border: '1px solid #fcd34d', borderRadius: '8px',
+                    background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', borderRadius: '8px',
                     padding: '10px 16px', marginBottom: '12px', fontSize: '0.875rem',
-                    color: '#92400e', display: 'flex', alignItems: 'flex-start', gap: '8px'
+                    color: 'var(--tone-amber)', display: 'flex', alignItems: 'flex-start', gap: '8px'
                 }}>
                     <span aria-hidden>🔒</span>
                     <div>
@@ -997,6 +1092,73 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
                             <option value="">All Departments</option>
                             {filteredDepts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                         </select>
+                    </div>
+                    <div className={`${styles.filterItem} ${styles.searchItem}`} data-tour="grid-search">
+                        <label className={styles.filterLabel} htmlFor={`grid-search-${mode}`}>Find a course</label>
+                        <div className={styles.searchBox}>
+                            <svg className={styles.searchIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                            <input
+                                id={`grid-search-${mode}`}
+                                type="search"
+                                className={styles.searchInput}
+                                placeholder="Code or title, e.g. CSC 301"
+                                value={searchQuery}
+                                autoComplete="off"
+                                role="combobox"
+                                aria-expanded={searchOpen && !!searchNeedle}
+                                aria-controls={`grid-search-results-${mode}`}
+                                onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); setSearchActive(0); }}
+                                onFocus={() => setSearchOpen(true)}
+                                onBlur={() => setSearchOpen(false)}
+                                onKeyDown={onSearchKeyDown}
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    className={styles.searchClear}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => { setSearchQuery(''); setSearchActive(0); }}
+                                    aria-label="Clear search"
+                                    title="Clear search"
+                                >
+                                    ×
+                                </button>
+                            )}
+                            {searchOpen && searchNeedle && (
+                                <ul className={styles.searchResults} id={`grid-search-results-${mode}`} role="listbox">
+                                    {searchMatches.length === 0 && (
+                                        <li className={styles.searchEmpty}>No {mode === 'lecture' ? 'lectures' : 'exams'} for &ldquo;{searchQuery.trim()}&rdquo; on this timetable.</li>
+                                    )}
+                                    {searchMatches.slice(0, SEARCH_LIMIT).map((s, i) => (
+                                        <li
+                                            key={s.id}
+                                            role="option"
+                                            aria-selected={i === searchActive}
+                                            className={`${styles.searchResult} ${i === searchActive ? styles.searchResultActive : ''}`}
+                                            onMouseDown={(e) => e.preventDefault()}
+                                            onMouseEnter={() => setSearchActive(i)}
+                                            onClick={() => pickSearchResult(s)}
+                                        >
+                                            <span className={styles.searchCode}>{s.courseCode}</span>
+                                            <span className={styles.searchTitle}>{s.courseTitle && s.courseTitle !== 'NIL' ? s.courseTitle : ''}</span>
+                                            <span className={styles.searchWhen}>
+                                                {mode === 'exam'
+                                                    ? (s.examDate ? formatDateLabel(s.examDate, { weekday: 'short', day: 'numeric', month: 'short' }) : s.day)
+                                                    : s.day}
+                                                {' · '}{String(s.startTime).slice(0, 5)}–{String(s.endTime).slice(0, 5)}
+                                                {s.roomNames && s.roomNames !== 'NIL' ? ` · ${s.roomNames}` : ''}
+                                            </span>
+                                        </li>
+                                    ))}
+                                    {searchMatches.length > SEARCH_LIMIT && (
+                                        <li className={styles.searchEmpty}>Showing {SEARCH_LIMIT} of {searchMatches.length}. Type more to narrow it down.</li>
+                                    )}
+                                </ul>
+                            )}
+                        </div>
                     </div>
                     <label data-tour="grid-hide-empty" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', cursor: 'pointer', userSelect: 'none', color: 'var(--color-text-secondary)', marginLeft: '8px' }}>
                         <input
@@ -1265,10 +1427,21 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
                                                     <div
                                                         key={s.id}
                                                         ref={(el) => {
-                                                            if (el) eventNodeRefs.current.set(s.id, el);
-                                                            else eventNodeRefs.current.delete(s.id);
+                                                            // One block per venue: a session in several rooms has several.
+                                                            if (!el) return;
+                                                            const nodes = eventNodeRefs.current.get(s.id) || new Set();
+                                                            nodes.add(el);
+                                                            eventNodeRefs.current.set(s.id, nodes);
+                                                            return () => {
+                                                                nodes.delete(el);
+                                                                if (nodes.size === 0 && eventNodeRefs.current.get(s.id) === nodes) {
+                                                                    eventNodeRefs.current.delete(s.id);
+                                                                }
+                                                            };
                                                         }}
-                                                        className={`${styles.event} ${hasError ? styles.eventConflict : ''} ${dragItem?.id === s.id ? styles.eventDragging : ''}`}
+                                                        data-room-id={room.id}
+                                                        data-room-name={room.name}
+                                                        className={`${styles.event} ${hasError ? styles.eventConflict : ''} ${dragItem?.id === s.id ? styles.eventDragging : ''} ${searchNeedle ? (searchMatchIds.has(s.id) ? styles.eventSearchMatch : styles.eventSearchDim) : ''} ${activeVenueNav?.itemId === s.id && String(room.id) === currentVenueId ? styles.eventVenueCurrent : ''}`}
                                                         data-tour={hasError ? 'grid-event-conflict' : 'grid-event'}
                                                         style={{
                                                             top: `calc(${topOffset}% + 4px)`,
@@ -1288,7 +1461,7 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
                                                         onClick={(e) => handleEventClick(s, e)}
                                                         title={hasConflict ? (itemConflicts.length <= 5 ? itemConflicts.map((c) => c.message).join('\n') : itemConflicts.slice(0, 5).map((c) => c.message).join('\n') + `\n...and ${itemConflicts.length - 5} more conflict(s)`) : `${s.courseCode} - ${s.roomNames || (s.is_online || s.isOnline ? 'Online' : '')}${!isOwnItem(s) ? ' (read-only — owned by another faculty)' : ''}`}
                                                     >
-                                                        <span className={styles.eventCode} style={{ color: hasError ? '#f87171' : color.border }}>
+                                                        <span className={styles.eventCode} style={{ color: hasError ? 'var(--color-danger)' : color.text }}>
                                                             {hasError && '⚠ '}{s.courseCode}
                                                         </span>
                                                         <span className={styles.eventRoom}>{s.startTime}–{s.endTime}</span>
@@ -1475,6 +1648,19 @@ export default function TimetableGrid({ mode = 'lecture', semesterId = null, sem
                             <button className="btn btn-danger" onClick={handleDelete}>Remove</button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {activeVenueNav && (
+                <div className={styles.venueNav} role="group" aria-label={`Venues for ${activeVenueNav.code}`}>
+                    <span className={styles.venueNavText}>
+                        <strong>{activeVenueNav.code}</strong>
+                        {' · '}Venue {activeVenueNav.index + 1} of {activeVenueNav.rooms.length}
+                        {': '}<span className={styles.venueNavRoom}>{activeVenueNav.rooms[activeVenueNav.index].name}</span>
+                    </span>
+                    <button type="button" className={styles.venueNavBtn} onClick={() => stepVenue(-1)} title="Previous venue">‹ Prev</button>
+                    <button type="button" className={styles.venueNavBtn} onClick={() => stepVenue(1)} title="Next venue">Next ›</button>
+                    <button type="button" className={styles.venueNavClose} onClick={() => setVenueNav(null)} aria-label="Close" title="Close">×</button>
                 </div>
             )}
 

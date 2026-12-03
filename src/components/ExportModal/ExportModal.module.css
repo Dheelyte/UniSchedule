@@ -4,7 +4,7 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(15, 23, 42, 0.4);
+    background: var(--color-overlay);
     backdrop-filter: blur(2px);
     z-index: 1000;
 }
@@ -43,7 +43,7 @@
     justify-content: space-between;
     padding: 16px 20px;
     border-bottom: 1px solid var(--color-border);
-    background: rgba(0, 0, 0, 0.015);
+    background: var(--color-hover-subtle);
 }
 
 .title {

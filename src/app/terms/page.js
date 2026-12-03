@@ -386,7 +386,7 @@ export default function TermsPage() {
                                                     )
                                                 )}
                                                 {availSemOpts.length === 0 && (
-                                                    <p style={{ fontSize: '0.8rem', color: '#10b981', marginTop: '8px' }}>✓ All semesters added</p>
+                                                    <p style={{ fontSize: '0.8rem', color: 'var(--color-success)', marginTop: '8px' }}>✓ All semesters added</p>
                                                 )}
                                             </>
                                         ) : (

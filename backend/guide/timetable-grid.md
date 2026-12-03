@@ -17,6 +17,19 @@ Show one faculty's lectures or exams, or "All Faculties".
 
 Narrow to one department of the chosen faculty.
 
+<a id="grid-search"></a>
+## Find a course
+
+Type a course code or title in **Find a course**, for example `CSC 301` or `Use of English`. Spaces and capitals don't matter, so `csc301` works too.
+
+- While you type, sessions of matching courses are outlined on the grid and the rest fade, so they're easy to spot on the day or date you're viewing.
+- The list under the box shows every matching session on this timetable, with its day (or exam date), time and room.
+- Click one, or use the arrow keys and press Enter, to jump to it: the grid opens that day or date, scrolls to the session and makes it flash. If a faculty or department filter was hiding it, that filter is cleared.
+- If the session is in more than one venue (a big exam in several halls, for example), it has a block in each venue's row. The grid scrolls to the first, and a bar at the bottom of the screen shows which venue you're on, such as "Venue 1 of 4: Edu Hall". Use **Next ›** and **‹ Prev** to visit the others; the venue you're on is outlined. The bar closes with ×, or when you move to another day or date.
+- Press Esc to close the list, and Esc again (or the × button) to clear the search.
+
+If nothing matches, the course isn't on this timetable yet.
+
 <a id="grid-hide-empty"></a>
 ## Hide empty rooms
 

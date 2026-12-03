@@ -155,17 +155,17 @@
 
 .tierSmall {
     background: rgba(6, 182, 212, 0.1);
-    color: #22d3ee;
+    color: var(--tone-cyan);
 }
 
 .tierMedium {
     background: rgba(99, 102, 241, 0.1);
-    color: #818cf8;
+    color: var(--tone-indigo);
 }
 
 .tierLarge {
     background: rgba(16, 185, 129, 0.1);
-    color: #34d399;
+    color: var(--tone-emerald);
 }
 
 /* Lab tag (shown in place of capacity for laboratories) */
@@ -179,7 +179,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     background: rgba(139, 92, 246, 0.12);
-    color: #a78bfa;
+    color: var(--tone-violet);
 }
 
 /* Lab toggle (add/edit room modal) */
@@ -359,7 +359,7 @@
 }
 
 .unassignedHeader {
-    background: rgba(241, 245, 249, 0.4);
+    background: var(--color-bg-subtle);
 }
 
 .emptyContainer {
@@ -449,12 +449,12 @@
 }
 
 .seatActiveText {
-    color: #16a34a;
+    color: var(--tone-green);
     font-weight: 600;
 }
 
 .seatInactiveText {
-    color: #dc2626;
+    color: var(--color-danger);
     font-weight: 600;
 }
 
@@ -491,9 +491,9 @@
     border-radius: 50px;
     font-size: 0.7rem;
     font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-muted);
+    border: 1px solid var(--color-border);
     white-space: nowrap;
 }
 

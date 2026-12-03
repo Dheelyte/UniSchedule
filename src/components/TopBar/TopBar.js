@@ -7,6 +7,7 @@ import NotificationsDropdown from "@/components/NotificationsDropdown/Notificati
 import RoleSwitcher from "@/components/RoleSwitcher/RoleSwitcher";
 import RealmSwitcher from "@/components/RealmSwitcher/RealmSwitcher";
 import ProfileMenu from "@/components/ProfileMenu/ProfileMenu";
+import ThemeToggle from "./ThemeToggle";
 import styles from "./TopBar.module.css";
 
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -108,6 +109,7 @@ export default function TopBar({
 			<div className={styles.right}>
 				<RealmSwitcher />
 				<RoleSwitcher />
+				<ThemeToggle />
 				<NotificationsDropdown />
 				<ProfileMenu />
 				{/* Logout Button */}

@@ -101,7 +101,7 @@
 .error {
 	padding: 4px 8px;
 	font-size: 0.78rem;
-	color: #dc2626;
+	color: var(--color-danger);
 }
 
 @media (max-width: 768px) {
