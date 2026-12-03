@@ -240,8 +240,8 @@ async def test_only_a_super_admin_who_is_not_impersonating_can_export(signed_in,
             (await c.get(ROWS, headers={"X-Export-Token": token})).status_code,
         ]
 
-    for role in (RoleEnum.SUPER_VIEWER, RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.DEO, RoleEnum.GS_ADMIN, RoleEnum.CITS_ADMIN):
-        other, _ = await signed_in(role, faculty_id="SCI" if role in (RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.DEO) else None)
+    for role in (RoleEnum.SUPER_VIEWER, RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.FTO, RoleEnum.DEO, RoleEnum.GS_ADMIN, RoleEnum.CITS_ADMIN):
+        other, _ = await signed_in(role, faculty_id="SCI" if role in (RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.HOD, RoleEnum.FTO, RoleEnum.DEO) else None)
         assert await codes(other) == [403] * 4, role
         # The super viewer can still use the page.
         if role == RoleEnum.SUPER_VIEWER:

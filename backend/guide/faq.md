@@ -60,10 +60,10 @@ The yellow note at the top of the timetable says why. Usually it's one of these:
   You can [unlock it](timetable-lectures.md#tt-lock).
 <!-- /roles -->
 - **You're viewing a past semester.** Only the current semester can be edited; [choose it](timetable-lectures.md#tt-semester) at the top.
-<!-- roles: FACULTY_VIEWER, HOD, DEO, SUPER_VIEWER -->
+<!-- roles: FACULTY_VIEWER, HOD, FTO, DEO, SUPER_VIEWER -->
 - **Your role views only.**
 <!-- /roles -->
-<!-- roles: FACULTY_VIEWER, HOD, SUPER_VIEWER -->
+<!-- roles: FACULTY_VIEWER, HOD, FTO, SUPER_VIEWER -->
   You can [request a change](timetable-lectures.md#tt-request-change) instead.
 <!-- /roles -->
 <!-- roles: FACULTY_EDITOR, GS_ADMIN -->
@@ -128,7 +128,7 @@ To change a role later, see [Edit role](staff.md#staff-edit-role).
 <a id="faq-away" data-roles="FACULTY_EDITOR"></a>
 ## I'm going on leave. Can someone cover for me?
 
-Yes. [Hand over your editor access](staff.md#staff-grant) to a Faculty Viewer in your faculty. They become the Faculty Editor until you take it back. See [Editor access handovers](roles.md#editor-access).
+Yes. [Hand over your editor access](staff.md#staff-grant) to a Faculty Timetable Officer (FTO) in your faculty. They become the Faculty Editor until you take it back. See [Editor access handovers](roles.md#editor-access).
 
 <a id="faq-who-changed" data-roles="SUPER_ADMIN, SUPER_VIEWER"></a>
 ## Who moved our exam?

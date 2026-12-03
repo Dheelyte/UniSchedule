@@ -1,11 +1,15 @@
-"""A Faculty Editor handing their editor access to a Faculty Viewer, and taking it back.
+"""A Faculty Editor handing their editor access to a Faculty Timetable Officer, and taking it back.
 
-Granting swaps the two roles: the viewer becomes a Faculty Editor and the
-original editor a Faculty Viewer. Only the original editor may then retract the
-access (back to themselves) or redirect it to another viewer; a super admin may
-reverse any active handover. Each change swaps the roles and updates the
-handover record in the request's single transaction, so it never leaves the
-faculty with two editors or none.
+Granting swaps the two roles: the Faculty Timetable Officer (FTO) becomes a
+Faculty Editor and the original editor a Faculty Viewer. Only the original
+editor may then retract the access (back to themselves) or redirect it to
+another FTO; a super admin may reverse any active handover. When the access
+leaves a holder they go back to the role they had before it (recorded on the
+handover): FTO, or Faculty Viewer for handovers made before only FTOs could
+receive it. Each change swaps the roles and updates the handover record in the
+request's single transaction, so it never leaves the faculty with two editors
+or none. Inviting staff stays with the original editor throughout
+(AuthService.faculty_invite_faculty_id).
 """
 import logging
 from datetime import datetime, timezone
@@ -15,6 +19,7 @@ from fastapi import Depends, HTTPException
 from modules.audit.service import AuditService
 from modules.auth.models import RoleEnum, User
 from modules.auth.repository import AuthRepository, is_in_realm
+from modules.auth.service import ROLE_LABELS
 from modules.editor_access.models import EditorHandover
 from modules.editor_access.repository import EditorAccessRepository
 from modules.editor_access.schemas import EditorAccessStatus, HandoverResponse, StaffMember
@@ -59,8 +64,8 @@ class EditorAccessService:
         if can_grant or granted:
             faculty_id = granted.faculty_id if granted else current_user.get("faculty_id")
             if faculty_id:
-                viewers = await self.repo.viewers_without_handover(faculty_id, realm_key=realm_key, exclude_id=user_id)
-                candidates = [StaffMember(id=v.id, email=v.email) for v in viewers]
+                officers = await self.repo.officers_without_handover(faculty_id, realm_key=realm_key, exclude_id=user_id)
+                candidates = [StaffMember(id=o.id, email=o.email) for o in officers]
 
         return EditorAccessStatus(
             can_grant=can_grant,
@@ -80,6 +85,7 @@ class EditorAccessService:
             faculty_name=await self._faculty_name(handover.faculty_id, handover.realm_key),
             granted_by=StaffMember(id=handover.granted_by_id, email=handover.granted_by_email),
             holder=StaffMember(id=handover.holder_id, email=handover.holder_email),
+            holder_returns_to=self._role_before(handover).value,
             started_at=handover.started_at,
         )
 
@@ -112,9 +118,10 @@ class EditorAccessService:
         if target_id == me.id:
             raise HTTPException(status_code=400, detail="You already have editor access")
 
-        target = await self._receiving_viewer(target_id, faculty_id=me.faculty_id, realm_key=realm_key)
+        target = await self._receiving_officer(target_id, faculty_id=me.faculty_id, realm_key=realm_key)
         faculty_name = await self._faculty_name(me.faculty_id, realm_key)
 
+        holder_previous_role = target.role
         me.role = RoleEnum.FACULTY_VIEWER
         target.role = RoleEnum.FACULTY_EDITOR
         handover = await self.repo.add(EditorHandover(
@@ -124,6 +131,7 @@ class EditorAccessService:
             granted_by_email=me.email,
             holder_id=target.id,
             holder_email=target.email,
+            holder_previous_role=holder_previous_role.value,
         ))
 
         await self.audit_service.log(
@@ -143,8 +151,8 @@ class EditorAccessService:
         )
         await self._tell_granted(target, me.email, faculty_name)
 
-    async def _receiving_viewer(self, target_id: int, *, faculty_id: str, realm_key: str) -> User:
-        """Lock and check the Faculty Viewer who is to receive editor access."""
+    async def _receiving_officer(self, target_id: int, *, faculty_id: str, realm_key: str) -> User:
+        """Lock and check the Faculty Timetable Officer who is to receive editor access."""
         target = (await self.repo.lock_users([target_id])).get(target_id)
         # Someone outside the faculty (or realm) behaves like a missing account.
         if (
@@ -153,11 +161,11 @@ class EditorAccessService:
             or not is_in_realm(target.role, target.realm_key, realm_key)
         ):
             raise HTTPException(status_code=404, detail="Staff member not found in your faculty")
-        # Heads of Department view the timetable like a Faculty Viewer but never take editor access.
-        if target.role == RoleEnum.HOD:
-            raise HTTPException(status_code=400, detail="Editor access can't be given to a Faculty Viewer (HOD)")
-        if target.role != RoleEnum.FACULTY_VIEWER:
-            raise HTTPException(status_code=400, detail="Editor access can only be given to a Faculty Viewer")
+        # Faculty Viewers and Heads of Department (HOD) view the timetable but never take editor access.
+        if target.role != RoleEnum.FTO:
+            raise HTTPException(
+                status_code=400, detail="Editor access can only be given to a Faculty Timetable Officer (FTO)",
+            )
         if not target.is_active:
             raise HTTPException(status_code=400, detail="This account is disabled")
         if await self.repo.active_by_grantor(target.id):
@@ -182,9 +190,11 @@ class EditorAccessService:
         holder = await self._current_holder(handover)
         faculty_name = await self._faculty_name(handover.faculty_id, realm_key)
 
+        back_to = self._role_before(handover)
+
         if to_user_id is None or to_user_id == me.id:
             me.role = RoleEnum.FACULTY_EDITOR
-            holder.role = RoleEnum.FACULTY_VIEWER
+            holder.role = back_to
             self._end(handover, reason="returned", ended_by=me.id)
             await self.repo.db.flush()
             await self.audit_service.log(
@@ -199,19 +209,21 @@ class EditorAccessService:
                     "granted_by": {"id": me.id, "email": me.email},
                     "gained": {"id": me.id, "email": me.email},
                     "lost": {"id": holder.id, "email": holder.email},
+                    "lost_returns_to": back_to.value,
                     "faculty_id": handover.faculty_id,
                     "faculty_name": faculty_name,
                     "realm_key": realm_key,
                 },
             )
-            await self._tell_retracted(holder, me.email, faculty_name)
+            await self._tell_retracted(holder, me.email, faculty_name, back_to)
             return
 
         if to_user_id == holder.id:
             raise HTTPException(status_code=400, detail=f"{holder.email} already holds your editor access")
-        target = await self._receiving_viewer(to_user_id, faculty_id=handover.faculty_id, realm_key=realm_key)
+        target = await self._receiving_officer(to_user_id, faculty_id=handover.faculty_id, realm_key=realm_key)
+        target_previous_role = target.role
 
-        holder.role = RoleEnum.FACULTY_VIEWER
+        holder.role = back_to
         target.role = RoleEnum.FACULTY_EDITOR
         self._end(handover, reason="redirected", ended_by=me.id)
         # Flushed first: the partial unique index allows one active handover per editor.
@@ -223,6 +235,7 @@ class EditorAccessService:
             granted_by_email=me.email,
             holder_id=target.id,
             holder_email=target.email,
+            holder_previous_role=target_previous_role.value,
         ))
         await self.audit_service.log(
             current_user=current_user,
@@ -236,13 +249,14 @@ class EditorAccessService:
                 "granted_by": {"id": me.id, "email": me.email},
                 "gained": {"id": target.id, "email": target.email},
                 "lost": {"id": holder.id, "email": holder.email},
+                "lost_returns_to": back_to.value,
                 "previous_handover_id": handover.id,
                 "faculty_id": handover.faculty_id,
                 "faculty_name": faculty_name,
                 "realm_key": realm_key,
             },
         )
-        await self._tell_retracted(holder, me.email, faculty_name)
+        await self._tell_retracted(holder, me.email, faculty_name, back_to)
         await self._tell_granted(target, me.email, faculty_name)
 
     # --- Super admin reversal --------------------------------------------------
@@ -260,8 +274,9 @@ class EditorAccessService:
             raise HTTPException(status_code=409, detail="This handover has already ended")
         faculty_name = await self._faculty_name(handover.faculty_id, realm_key)
 
+        back_to = self._role_before(handover)
         grantor.role = RoleEnum.FACULTY_EDITOR
-        holder.role = RoleEnum.FACULTY_VIEWER
+        holder.role = back_to
         self._end(handover, reason="reversed_by_admin", ended_by=int(current_user["sub"]))
         await self.repo.db.flush()
 
@@ -271,11 +286,12 @@ class EditorAccessService:
             entity_type="editor_handover",
             entity_id=handover.id,
             description=f"Super Admin {current_user.get('email')} reversed the editor access handover in "
-            f"{faculty_name}: {grantor.email} is Faculty Editor again and {holder.email} is back to Faculty Viewer",
+            f"{faculty_name}: {grantor.email} is Faculty Editor again and {holder.email} is back to {ROLE_LABELS[back_to]}",
             extra={
                 "granted_by": {"id": grantor.id, "email": grantor.email},
                 "gained": {"id": grantor.id, "email": grantor.email},
                 "lost": {"id": holder.id, "email": holder.email},
+                "lost_returns_to": back_to.value,
                 "faculty_id": handover.faculty_id,
                 "faculty_name": faculty_name,
                 "realm_key": realm_key,
@@ -285,7 +301,7 @@ class EditorAccessService:
             holder,
             "Your Faculty Editor access has been reversed",
             f"A Super Admin has reversed the editing roles in {faculty_name}: {grantor.email} is Faculty Editor "
-            f"again and you are back to Faculty Viewer. {APPLIES_NEXT_TIME}",
+            f"again and you are back to {ROLE_LABELS[back_to]}. {APPLIES_NEXT_TIME}",
         )
         await self._notify(
             grantor,
@@ -304,6 +320,11 @@ class EditorAccessService:
         return holder
 
     @staticmethod
+    def _role_before(handover: EditorHandover) -> RoleEnum:
+        """The role the holder had before receiving the access, which they go back to."""
+        return RoleEnum(handover.holder_previous_role or RoleEnum.FACULTY_VIEWER.value)
+
+    @staticmethod
     def _end(handover: EditorHandover, *, reason: str, ended_by: int) -> None:
         handover.ended_at = datetime.now(timezone.utc)
         handover.end_reason = reason
@@ -314,15 +335,15 @@ class EditorAccessService:
             user,
             "You have been given Faculty Editor access",
             f"{granted_by_email} has given you Faculty Editor access for {faculty_name}. You can now do "
-            f"everything a Faculty Editor can until they take it back. {APPLIES_NEXT_TIME}",
+            f"everything a Faculty Editor can, except invite staff, until they take it back. {APPLIES_NEXT_TIME}",
         )
 
-    async def _tell_retracted(self, user: User, granted_by_email: str, faculty_name: str) -> None:
+    async def _tell_retracted(self, user: User, granted_by_email: str, faculty_name: str, back_to: RoleEnum) -> None:
         await self._notify(
             user,
             "Your Faculty Editor access has been retracted",
             f"{granted_by_email} has retracted the Faculty Editor access they gave you for {faculty_name}. "
-            f"You are back to Faculty Viewer. {APPLIES_NEXT_TIME}",
+            f"You are back to {ROLE_LABELS[back_to]}. {APPLIES_NEXT_TIME}",
         )
 
     async def _notify(self, user: User, title: str, message: str) -> None:

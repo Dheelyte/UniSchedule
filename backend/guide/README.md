@@ -51,7 +51,7 @@ The backend serves this folder to the Help centre (`/help`), filtered for the re
 
 ### Who sees what
 
-Mark anything that isn't for every signed-in role. Use the role names (`SUPER_ADMIN`, `SUPER_VIEWER`, `FACULTY_EDITOR`, `FACULTY_VIEWER`, `HOD`, `DEO`, `GS_ADMIN`, `CITS_ADMIN`), separated by commas:
+Mark anything that isn't for every signed-in role. Use the role names (`SUPER_ADMIN`, `SUPER_VIEWER`, `FACULTY_EDITOR`, `FACULTY_VIEWER`, `HOD`, `FTO`, `DEO`, `GS_ADMIN`, `CITS_ADMIN`), separated by commas:
 
 - **A whole page:** `<!-- page-roles: SUPER_ADMIN, SUPER_VIEWER -->` as its first line.
 - **A section and everything under it:** `data-roles` on its anchor, for example `<a id="tt-lock" data-roles="SUPER_ADMIN"></a>`.

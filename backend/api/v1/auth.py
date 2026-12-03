@@ -84,17 +84,11 @@ async def invite_staff(
     data: InviteRequest, 
     service: AuthService = Depends(),
     timetable_repo: TimetableRepository = Depends(),
-    current_user: dict = Depends(RequireRole([RoleEnum.SUPER_ADMIN.value, RoleEnum.FACULTY_EDITOR.value]))
+    # A Faculty Viewer only gets through if they are an editor whose access is handed over.
+    current_user: dict = Depends(RequireRole([RoleEnum.SUPER_ADMIN.value, RoleEnum.FACULTY_EDITOR.value, RoleEnum.FACULTY_VIEWER.value]))
 ):
-    if current_user.get("role") == RoleEnum.FACULTY_EDITOR.value:
-        if data.target_role != RoleEnum.DEO:
-            from fastapi import HTTPException
-            raise HTTPException(status_code=403, detail="Faculty Editors can only invite DEOs")
-        if not data.faculty_id:
-            data.faculty_id = current_user.get("faculty_id")
-        elif data.faculty_id != current_user.get("faculty_id"):
-            from fastapi import HTTPException
-            raise HTTPException(status_code=403, detail="Faculty Editors can only invite DEOs to their own faculty")
+    if current_user.get("role") != RoleEnum.SUPER_ADMIN.value:
+        data.faculty_id = await service.faculty_invite_faculty_id(current_user, data.target_role, data.faculty_id)
 
     invite = await service.generate_invite(data.email, data.target_role, data.faculty_id, data.semester_id, current_user=current_user)
     

@@ -60,7 +60,7 @@ export default function ProfileMenu() {
 
                     {received && (
                         <p className={styles.note}>
-                            {received.granted_by.email} gave you their Faculty Editor access. Only they can take it back or pass it on.
+                            {received.granted_by.email} gave you their Faculty Editor access. Only they can take it back or pass it on, and inviting staff stays with them.
                         </p>
                     )}
                 </div>

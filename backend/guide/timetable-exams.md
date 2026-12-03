@@ -15,7 +15,7 @@ These work exactly as on the lecture timetable:
 - [Ask to edit](timetable-lectures.md#tt-request-edit)
 <!-- /roles -->
 - [Choose a semester](timetable-lectures.md#tt-semester)
-<!-- roles: FACULTY_EDITOR, FACULTY_VIEWER, HOD, GS_ADMIN, SUPER_VIEWER -->
+<!-- roles: FACULTY_EDITOR, FACULTY_VIEWER, HOD, FTO, GS_ADMIN, SUPER_VIEWER -->
 - [Request a change](timetable-lectures.md#tt-request-change)
 <!-- /roles -->
 - [Export](timetable-lectures.md#tt-export). The exam export has no day-by-day layout.

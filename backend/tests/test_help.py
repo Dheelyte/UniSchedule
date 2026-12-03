@@ -27,7 +27,7 @@ def everything_for(role: str) -> str:
     return "\n".join(parts)
 
 
-@pytest.mark.parametrize("role", ["DEO", "FACULTY_VIEWER", "HOD", "FACULTY_EDITOR", "GS_ADMIN", "CITS_ADMIN", "SUPER_VIEWER"])
+@pytest.mark.parametrize("role", ["DEO", "FACULTY_VIEWER", "HOD", "FTO", "FACULTY_EDITOR", "GS_ADMIN", "CITS_ADMIN", "SUPER_VIEWER"])
 def test_nobody_but_a_super_admin_receives_super_admin_material(role):
     text = everything_for(role)
     anchors = set(re.findall(r'id="([a-z0-9-]+)"', text)) | set(re.findall(r"#([a-z0-9-]+)", text))

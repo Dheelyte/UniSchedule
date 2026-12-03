@@ -104,6 +104,20 @@ class AuthRepository:
         )
         return result.scalars().first() is not None
 
+    async def active_editor_handover_given(self, user_id: int) -> EditorHandover | None:
+        """The editor access this account handed over and has not taken back."""
+        result = await self.db.execute(
+            select(EditorHandover).where(EditorHandover.ended_at.is_(None), EditorHandover.granted_by_id == user_id)
+        )
+        return result.scalars().first()
+
+    async def active_editor_handover_held(self, user_id: int) -> EditorHandover | None:
+        """The editor access someone else gave this account, if it holds one now."""
+        result = await self.db.execute(
+            select(EditorHandover).where(EditorHandover.ended_at.is_(None), EditorHandover.holder_id == user_id)
+        )
+        return result.scalars().first()
+
     async def faculty_exists(self, faculty_id: str, *, realm_key: str) -> bool:
         result = await self.db.execute(
             select(Faculty.id).where(Faculty.id == faculty_id, Faculty.realm_key == realm_key)

@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { useConfirm } from '@/components/ConfirmModal/ConfirmContext';
 import { useToast } from '@/components/Toast/Toast';
-import { grantConfirmation, retractConfirmation, reverseConfirmation } from '@/lib/editorAccess';
+import { grantConfirmation, holderReturnsTo, retractConfirmation, reverseConfirmation } from '@/lib/editorAccess';
 
 // Grant, retract and reverse editor access, each behind its confirmation
 // dialog. Afterwards the signed-in user is re-read, so a role that just
@@ -42,13 +42,13 @@ export function useEditorAccessActions() {
         { title: 'Editor access granted', message: `${person.email} is now a Faculty Editor. You are a Faculty Viewer until you retract it.` },
     );
 
-    // `to` is another Faculty Viewer, or null to take the access back.
+    // `to` is another Faculty Timetable Officer, or null to take the access back.
     const retract = (handover, to = null) => run(
-        retractConfirmation(handover.holder.email, to?.email || null),
+        retractConfirmation(handover, to?.email || null),
         () => apiClient.post('/editor-access/retract', { to_user_id: to ? to.id : null }),
         to
-            ? { title: 'Editor access moved', message: `${to.email} is now the Faculty Editor; ${handover.holder.email} is back to Faculty Viewer.` }
-            : { title: 'Editor access retracted', message: `You are a Faculty Editor again; ${handover.holder.email} is back to Faculty Viewer.` },
+            ? { title: 'Editor access moved', message: `${to.email} is now the Faculty Editor; ${handover.holder.email} is back to ${holderReturnsTo(handover)}.` }
+            : { title: 'Editor access retracted', message: `You are a Faculty Editor again; ${handover.holder.email} is back to ${holderReturnsTo(handover)}.` },
     );
 
     const reverse = (handover) => run(

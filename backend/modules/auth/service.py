@@ -26,11 +26,16 @@ IMPERSONABLE_ROLES = {
     RoleEnum.CITS_ADMIN,
     RoleEnum.DEO,
     RoleEnum.HOD,
+    RoleEnum.FTO,
 }
 # Roles scoped to a specific faculty: accounts with them must belong to one,
 # and a super admin assuming one must pick one. Mirrors FACULTY_SCOPED_ROLES
 # in src/lib/roles.js.
-FACULTY_SCOPED_ROLES = {RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.DEO, RoleEnum.HOD}
+FACULTY_SCOPED_ROLES = {RoleEnum.FACULTY_EDITOR, RoleEnum.FACULTY_VIEWER, RoleEnum.DEO, RoleEnum.HOD, RoleEnum.FTO}
+# The roles a Faculty Editor may invite, always to their own faculty.
+FACULTY_EDITOR_INVITABLE_ROLES = (RoleEnum.DEO, RoleEnum.FTO)
+# Roles always written out by name in logs and emails (see logged_role_name).
+SPELLED_OUT_ROLES = {RoleEnum.HOD, RoleEnum.FTO}
 # How roles are named to staff. Mirrors ROLE_LABELS in src/lib/roles.js.
 ROLE_LABELS = {
     RoleEnum.SUPER_ADMIN: "Super Admin",
@@ -41,16 +46,18 @@ ROLE_LABELS = {
     RoleEnum.CITS_ADMIN: "Super Administrator (CITS)",
     RoleEnum.DEO: "Departmental Examination Officer",
     RoleEnum.HOD: "Faculty Viewer (HOD)",
+    RoleEnum.FTO: "Faculty Timetable Officer (FTO)",
 }
 
 
 def logged_role_name(role: RoleEnum) -> str:
     """How a role is written in activity log descriptions and invitation emails.
 
-    Other roles keep their value (FACULTY_VIEWER, DEO, ...). HOD is spelled out
-    as "Faculty Viewer (HOD)", the name staff know it by.
+    Other roles keep their value (FACULTY_VIEWER, DEO, ...). HOD and FTO are
+    spelled out ("Faculty Viewer (HOD)", "Faculty Timetable Officer (FTO)"),
+    the names staff know them by.
     """
-    return ROLE_LABELS[role] if role == RoleEnum.HOD else role.value
+    return ROLE_LABELS[role] if role in SPELLED_OUT_ROLES else role.value
 
 
 class AuthService:
@@ -191,6 +198,36 @@ class AuthService:
         )
         return token
 
+    async def faculty_invite_faculty_id(self, current_user: dict, target_role: RoleEnum, faculty_id: str | None) -> str:
+        """Check a Faculty Editor may send this invitation, and return the faculty it is for.
+
+        Onboarding belongs to a faculty's original editor: a Faculty Editor, or one
+        who has handed their editor access over and is a Faculty Viewer meanwhile.
+        Someone holding editor access given to them by another can't invite anyone.
+        A Faculty Editor invites DEOs and FTOs, and only to their own faculty.
+        """
+        user_id = int(current_user["sub"])
+        role = current_user.get("role")
+        if role == RoleEnum.FACULTY_EDITOR.value:
+            held = await self.repo.active_editor_handover_held(user_id)
+            if held:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Inviting staff stays with {held.granted_by_email}, who gave you this editor access",
+                )
+            own_faculty_id = current_user.get("faculty_id")
+        else:
+            given = await self.repo.active_editor_handover_given(user_id)
+            if role != RoleEnum.FACULTY_VIEWER.value or not given or given.realm_key != current_user["realm"]:
+                raise HTTPException(status_code=403, detail="Not enough permissions")
+            own_faculty_id = given.faculty_id
+
+        if target_role not in FACULTY_EDITOR_INVITABLE_ROLES:
+            raise HTTPException(status_code=403, detail="Faculty Editors can only invite DEOs and FTOs")
+        if faculty_id and faculty_id != own_faculty_id:
+            raise HTTPException(status_code=403, detail="Faculty Editors can only invite DEOs and FTOs to their own faculty")
+        return own_faculty_id
+
     async def generate_invite(self, email: str, target_role: RoleEnum, faculty_id: str | None = None, semester_id: int | None = None, *, current_user: dict) -> Invitation:
         existing_user = await self.repo.get_user_by_email(email)
         if existing_user:
@@ -201,7 +238,7 @@ class AuthService:
             if not inv.is_used and inv.expires_at > datetime.now(timezone.utc):
                 raise HTTPException(status_code=400, detail="An active invitation already exists for this email")
 
-        if target_role == RoleEnum.HOD and not faculty_id:
+        if target_role in (RoleEnum.HOD, RoleEnum.FTO) and not faculty_id:
             raise HTTPException(status_code=400, detail="A faculty is required for this role")
         # A faculty belongs to one realm, so the account can only be bound to one of the inviter's.
         if faculty_id and not await self.repo.faculty_exists(faculty_id, realm_key=current_user["realm"]):
