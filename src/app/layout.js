@@ -1,5 +1,6 @@
 import './globals.css';
 import ClientLayout from '@/components/ClientLayout/ClientLayout';
+import { themeInitScript } from '@/lib/theme';
 import { SESSION_HINT_KEY, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
 
 export const metadata = {
@@ -70,9 +71,10 @@ const sessionHintScript = `try{if(localStorage.getItem(${JSON.stringify(SESSION_
 
 export default function RootLayout({ children }) {
   return (
-    // The hint script above edits <html> before hydration.
+    // The hint and theme scripts edit <html> before hydration.
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: sessionHintScript }} />
       </head>
       <body>

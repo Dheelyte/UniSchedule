@@ -35,7 +35,7 @@
 }
 
 .toggleBtn:hover {
-	background: rgba(0, 0, 0, 0.04);
+	background: var(--color-hover);
 	color: var(--color-text);
 }
 
@@ -63,6 +63,27 @@
 	display: flex;
 	align-items: center;
 	gap: 12px;
+}
+
+/* Light / dark mode toggle */
+.themeBtn {
+	width: 36px;
+	height: 36px;
+	border-radius: var(--radius-md);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--color-text-secondary);
+	background: transparent;
+	border: 1px solid var(--color-border);
+	cursor: pointer;
+	transition: all var(--transition-fast);
+}
+
+.themeBtn:hover {
+	background: var(--color-primary-bg);
+	color: var(--color-primary);
+	border-color: var(--color-primary-border);
 }
 
 /* Logout Button */

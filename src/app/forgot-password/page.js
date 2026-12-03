@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/apiClient';
 import { useToast } from '@/components/Toast/Toast';
 import AuthPanel, { authStyles as styles } from '@/components/Public/AuthPanel';
+import PasswordInput from '@/components/Public/PasswordInput';
 
 export default function ForgotPasswordPage() {
     const router = useRouter();
@@ -164,28 +165,22 @@ export default function ForgotPasswordPage() {
                     <form onSubmit={handleReset} className={styles.form}>
                         <div className={styles.field}>
                             <label className={styles.label} htmlFor="reset-new">New password</label>
-                            <input
+                            <PasswordInput
                                 id="reset-new"
-                                type="password"
-                                className={styles.input}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 required
                                 autoComplete="new-password"
-                                placeholder="••••••••"
                             />
                         </div>
                         <div className={styles.field}>
                             <label className={styles.label} htmlFor="reset-confirm">Confirm new password</label>
-                            <input
+                            <PasswordInput
                                 id="reset-confirm"
-                                type="password"
-                                className={styles.input}
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 required
                                 autoComplete="new-password"
-                                placeholder="••••••••"
                             />
                         </div>
                         <button type="submit" className={styles.button} disabled={loading}>

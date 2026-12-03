@@ -37,7 +37,7 @@
 }
 
 .collapseToggleTop:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: var(--color-hover);
     color: var(--color-text);
 }
 
@@ -124,7 +124,7 @@
 }
 
 .navItem:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: var(--color-hover);
     color: var(--color-text);
 }
 

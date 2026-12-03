@@ -316,7 +316,7 @@ export default function StaffManagementPage() {
                         </select>
                     </div>
 
-                    <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0 }}>
                         {isCrossRealmRole(inviteForm.role)
                             ? 'This role works across all programmes.'
                             : `This account will belong to the ${realmName} portal${onboarder ? ', in your faculty' : ''}.`}
@@ -365,7 +365,7 @@ export default function StaffManagementPage() {
             <div className={styles.section}>
                 <h3 className={styles.sectionTitle} data-tour="staff-invitations">
                     Pending Invitations
-                    <span style={{ fontSize: '0.8rem', background: '#f1f5f9', padding: '4px 8px', borderRadius: '12px' }}>{invitations.length}</span>
+                    <span style={{ fontSize: '0.8rem', background: 'var(--color-bg-muted)', padding: '4px 8px', borderRadius: '12px' }}>{invitations.length}</span>
                 </h3>
 
                 {invitations.length === 0 ? (
@@ -408,7 +408,7 @@ export default function StaffManagementPage() {
             <div className={styles.section}>
                 <h3 className={styles.sectionTitle} data-tour="staff-accounts">
                     Active Access Lists
-                    <span style={{ fontSize: '0.8rem', background: '#f1f5f9', padding: '4px 8px', borderRadius: '12px' }}>{users.length}</span>
+                    <span style={{ fontSize: '0.8rem', background: 'var(--color-bg-muted)', padding: '4px 8px', borderRadius: '12px' }}>{users.length}</span>
                 </h3>
 
                 {users.length === 0 ? (
@@ -437,7 +437,7 @@ export default function StaffManagementPage() {
                                         </td>
                                         <td>{programmeLabel(u.realm_key)}</td>
                                         <td>{u.faculty_id ? (faculties.find(f => f.id === u.faculty_id)?.name || u.faculty_id) : 'Global'}</td>
-                                        <td style={{ color: '#64748b' }}>{new Date(u.created_at).toLocaleDateString()}</td>
+                                        <td style={{ color: 'var(--color-text-secondary)' }}>{new Date(u.created_at).toLocaleDateString()}</td>
                                         <td>
                                             {user.email !== u.email ? (
                                                 <div className={styles.rowActions}>
@@ -450,7 +450,7 @@ export default function StaffManagementPage() {
                                                     <button className={styles.btnDangerOutlined} onClick={() => handleDeleteUser(u.id, u.email)} data-tour="staff-remove">Remove Access</button>
                                                 </div>
                                             ) : (
-                                                <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Current Session</span>
+                                                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Current Session</span>
                                             )}
                                         </td>
                                     </tr>
@@ -466,7 +466,7 @@ export default function StaffManagementPage() {
                 <div className={styles.section}>
                     <h3 className={styles.sectionTitle} data-tour="staff-handovers">
                         Active Editor Handovers
-                        <span style={{ fontSize: '0.8rem', background: '#f1f5f9', padding: '4px 8px', borderRadius: '12px' }}>{handovers.length}</span>
+                        <span style={{ fontSize: '0.8rem', background: 'var(--color-bg-muted)', padding: '4px 8px', borderRadius: '12px' }}>{handovers.length}</span>
                     </h3>
 
                     {handovers.length === 0 ? (
@@ -489,7 +489,7 @@ export default function StaffManagementPage() {
                                             <td>{h.faculty_name}</td>
                                             <td style={{ fontWeight: 600 }}>{h.granted_by.email}</td>
                                             <td style={{ fontWeight: 600 }}>{h.holder.email}</td>
-                                            <td style={{ color: '#64748b' }}>{new Date(h.started_at).toLocaleDateString()}</td>
+                                            <td style={{ color: 'var(--color-text-secondary)' }}>{new Date(h.started_at).toLocaleDateString()}</td>
                                             <td>
                                                 <button className={styles.btnDangerOutlined} onClick={() => handleReverse(h)} disabled={editorAccessBusy}>Reverse</button>
                                             </td>
@@ -559,7 +559,7 @@ export default function StaffManagementPage() {
                                 </select>
                             </div>
 
-                            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
+                            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0 }}>
                                 {isCrossRealmRole(roleForm.role)
                                     ? 'This role works across all programmes.'
                                     : `This account will belong to the ${realmName} portal.`}

@@ -17,15 +17,15 @@
 }
 
 .badgeDraft {
-    background: #fef3c7;
-    color: #92400e;
-    border-color: #fde68a;
+    background: var(--color-warning-bg);
+    color: var(--tone-amber);
+    border-color: var(--color-warning-border);
 }
 
 .badgeFinal {
-    background: #dcfce7;
-    color: #166534;
-    border-color: #bbf7d0;
+    background: var(--color-success-bg);
+    color: var(--tone-green);
+    border-color: var(--color-success-border);
 }
 
 .dot {

@@ -7,7 +7,7 @@
 	border: 1px solid #d97706;
 	border-radius: var(--radius-md);
 	background: rgba(217, 119, 6, 0.1);
-	color: #b45309;
+	color: var(--tone-amber);
 	font-size: 0.85rem;
 }
 

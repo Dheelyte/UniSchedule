@@ -19,6 +19,8 @@ You don't need an account to download one. See [Download a timetable](download.m
 
 Enter the email and password for your UniSchedule account. The page shows which programme you're signing in to. Super Admins, Super Viewers and Super Administrators (CITS) can switch programme later, from the top bar.
 
+To check what you've typed, press the eye button at the end of any password box; press it again to hide it. This works on every password box: signing in, accepting an invitation and resetting your password.
+
 <a id="login-realm"></a>
 ### Wrong programme?
 
@@ -43,4 +45,4 @@ Choose a password and confirm it to finish setting up your account. If the link 
 
 1. Enter your email. A code is sent to it.
 2. Enter the code. **Use a different email** goes back to step 1.
-3. Choose a new password.
+3. Choose a new password: at least 8 characters, with at least one capital letter and one number (for example `Akoka@2026`, but pick your own).

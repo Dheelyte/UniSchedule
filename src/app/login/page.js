@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/apiClient';
 import { DEFAULT_REALM, FALLBACK_REALMS } from '@/lib/realm';
 import AuthPanel, { authStyles as styles } from '@/components/Public/AuthPanel';
+import PasswordInput from '@/components/Public/PasswordInput';
 
 
 function LoginForm() {
@@ -74,15 +75,12 @@ function LoginForm() {
                 </div>
                 <div className={styles.field}>
                     <label className={styles.label} htmlFor="login-password">Password</label>
-                    <input
+                    <PasswordInput
                         id="login-password"
-                        type="password"
-                        className={styles.input}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                         autoComplete="current-password"
-                        placeholder="••••••••"
                     />
                 </div>
                 <button type="submit" className={styles.button} disabled={loading}>

@@ -27,7 +27,7 @@
 /* Amber while the editor's access is with someone else. */
 .triggerAttention {
 	border-color: #d97706;
-	color: #b45309;
+	color: var(--tone-amber);
 }
 
 .dot {
@@ -89,7 +89,7 @@
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
-	color: #b45309;
+	color: var(--tone-amber);
 }
 
 .note {

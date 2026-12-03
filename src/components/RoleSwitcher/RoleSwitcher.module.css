@@ -34,7 +34,7 @@
 .triggerActive {
 	border-color: #d97706;
 	background: rgba(217, 119, 6, 0.1);
-	color: #b45309;
+	color: var(--tone-amber);
 }
 
 .menu {
@@ -94,7 +94,7 @@
 
 .error {
 	font-size: 0.78rem;
-	color: #dc2626;
+	color: var(--color-danger);
 }
 
 .assumeBtn {
@@ -123,7 +123,7 @@
 	border: 1px solid #d97706;
 	border-radius: var(--radius-md);
 	background: transparent;
-	color: #b45309;
+	color: var(--tone-amber);
 	font-size: 0.8rem;
 	font-weight: 600;
 	cursor: pointer;

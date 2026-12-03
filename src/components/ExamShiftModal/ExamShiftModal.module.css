@@ -4,7 +4,7 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(15, 23, 42, 0.4);
+    background: var(--color-overlay);
     backdrop-filter: blur(2px);
     z-index: 1000;
 }
@@ -182,7 +182,7 @@
 
 .removeRoomBtn:hover {
     border-color: #b91c1c;
-    color: #b91c1c;
+    color: var(--tone-red);
 }
 
 .addRoomBtn {
@@ -212,7 +212,7 @@
 
 .error {
     font-size: 0.82rem;
-    color: #b91c1c;
+    color: var(--tone-red);
     margin: 0;
 }
 
@@ -291,13 +291,13 @@
 }
 
 .problem {
-    color: #991b1b;
+    color: var(--tone-red);
     background: rgba(220, 38, 38, 0.06);
     border: 1px solid rgba(220, 38, 38, 0.25);
 }
 
 .note {
-    color: #92400e;
+    color: var(--tone-amber);
     background: rgba(217, 119, 6, 0.08);
     border: 1px solid rgba(217, 119, 6, 0.25);
 }

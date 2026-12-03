@@ -158,6 +158,14 @@
 
 /* ---------- Preview of the printed strip ---------- */
 .strip {
+	/* Paper-white with dark ink, like the PDF, whatever the app theme. */
+	color-scheme: light;
+	--color-text: #0f172a;
+	--color-text-secondary: #475569;
+	--color-text-muted: #94a3b8;
+	--color-primary-light: #4f46e5;
+	--color-success: #10b981;
+	--color-border: #e2e8f0;
 	display: flex;
 	justify-content: space-between;
 	align-items: flex-end;
@@ -196,7 +204,7 @@
 .stripFinal {
 	font-size: 0.72rem;
 	font-weight: 700;
-	color: #10b981;
+	color: var(--color-success);
 }
 
 .stripVerify {
@@ -206,7 +214,7 @@
 }
 
 .stripVerify strong {
-	color: #4f46e5;
+	color: var(--color-primary-light);
 }
 
 .stripSmall {
@@ -253,7 +261,7 @@
 	margin-top: 4px;
 	font-size: 0.72rem;
 	font-weight: 700;
-	color: #0f172a;
+	color: var(--color-text);
 }
 
 .stripTitle {

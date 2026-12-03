@@ -17,9 +17,9 @@ const STATUS_FILTERS = [
 const ACTION_LABEL = { ADD: 'Add', MODIFY: 'Modify', REMOVE: 'Remove' };
 
 const STATUS_COLORS = {
-    PENDING: { bg: 'rgba(217, 119, 6, 0.15)', fg: '#b45309' },
-    APPROVED: { bg: 'rgba(22, 163, 74, 0.12)', fg: '#15803d' },
-    REJECTED: { bg: 'rgba(220, 38, 38, 0.12)', fg: '#b91c1c' },
+    PENDING: { bg: 'rgba(217, 119, 6, 0.15)', fg: 'var(--tone-amber)' },
+    APPROVED: { bg: 'rgba(22, 163, 74, 0.12)', fg: 'var(--tone-green)' },
+    REJECTED: { bg: 'rgba(220, 38, 38, 0.12)', fg: 'var(--tone-red)' },
 };
 
 function formatTime(iso) {

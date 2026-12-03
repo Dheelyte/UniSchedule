@@ -263,7 +263,7 @@ export default function FacultiesPage() {
                                                     </button>
                                                 </div>
                                             ) : (
-                                                <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Read Only</span>
+                                                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Read Only</span>
                                             )}
                                         </td>
                                     </tr>
@@ -293,7 +293,7 @@ export default function FacultiesPage() {
                                                                             </button>
                                                                         </>
                                                                     ) : (
-                                                                        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Read Only</span>
+                                                                        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Read Only</span>
                                                                     )}
                                                                 </div>
                                                             </div>

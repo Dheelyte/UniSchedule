@@ -85,6 +85,13 @@ Only for roles that work across programmes (Super Admin, Super Viewer, Super Adm
 
 Super Admin only. "View as…" shows UniSchedule exactly as another role sees it, to check what they can and can't do. Pick a role (and a faculty, for faculty roles). A banner shows across the top while it's on; switch back from the same menu or the banner. Anything you do meanwhile is recorded as you acting as that role. See [Viewing as another role](glossary.md#impersonation).
 
+<a id="theme-toggle"></a>
+## Light or dark mode
+
+The moon (or sun) button. Switches UniSchedule between light mode and dark mode. Until you press it, UniSchedule follows the light or dark setting on your phone or computer. Once you choose, this browser remembers your choice; other devices and browsers keep their own.
+
+Dark mode changes the app's screens only. Downloaded and printed timetables look the same in either mode, and so do the public pages (the home page, sign-in, downloads and checking a printed copy).
+
 <a id="notifications"></a>
 ## Notifications
 

@@ -59,11 +59,11 @@ export function ConfirmProvider({ children }) {
                             <button className="modal-close" onClick={confirmState.onCancel}>✕</button>
                         </div>
                         <div className="modal-body" style={{ padding: '24px 24px 12px 24px' }}>
-                            <p style={{ color: '#334155', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
+                            <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem', lineHeight: 1.5, margin: 0 }}>
                                 {confirmState.message}
                             </p>
                             {Array.isArray(confirmState.details) && confirmState.details.length > 0 && (
-                                <ul style={{ marginTop: '12px', paddingLeft: '20px', color: '#475569', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                                <ul style={{ marginTop: '12px', paddingLeft: '20px', color: 'var(--color-text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
                                     {confirmState.details.map((d, i) => <li key={i}>{d}</li>)}
                                 </ul>
                             )}

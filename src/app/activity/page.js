@@ -16,17 +16,17 @@ import styles from './activity.module.css';
 const PAGE_SIZE = 50;
 
 function actionBadgeColor(action) {
-    if (action.endsWith('.create')) return { bg: 'rgba(22, 163, 74, 0.12)', fg: '#15803d' };
-    if (action.endsWith('.update')) return { bg: 'rgba(37, 99, 235, 0.12)', fg: '#1d4ed8' };
-    if (action.endsWith('.delete') || action.endsWith('.invite_revoke')) return { bg: 'rgba(220, 38, 38, 0.12)', fg: '#b91c1c' };
-    if (action === 'timetable.lock') return { bg: 'rgba(217, 119, 6, 0.15)', fg: '#b45309' };
-    if (action === 'timetable.unlock') return { bg: 'rgba(8, 145, 178, 0.12)', fg: '#0e7490' };
-    if (action === 'change_request.approve') return { bg: 'rgba(22, 163, 74, 0.12)', fg: '#15803d' };
-    if (action === 'change_request.reject') return { bg: 'rgba(220, 38, 38, 0.12)', fg: '#b91c1c' };
-    if (action === 'change_request.create') return { bg: 'rgba(37, 99, 235, 0.12)', fg: '#1d4ed8' };
-    if (action.startsWith('auth.')) return { bg: 'rgba(139, 92, 246, 0.12)', fg: '#7c3aed' };
-    if (action.startsWith('editor_access.')) return { bg: 'rgba(217, 119, 6, 0.15)', fg: '#b45309' };
-    if (action === 'activity_log.export') return { bg: 'rgba(217, 119, 6, 0.15)', fg: '#b45309' };
+    if (action.endsWith('.create')) return { bg: 'rgba(22, 163, 74, 0.12)', fg: 'var(--tone-green)' };
+    if (action.endsWith('.update')) return { bg: 'rgba(37, 99, 235, 0.12)', fg: 'var(--tone-blue)' };
+    if (action.endsWith('.delete') || action.endsWith('.invite_revoke')) return { bg: 'rgba(220, 38, 38, 0.12)', fg: 'var(--tone-red)' };
+    if (action === 'timetable.lock') return { bg: 'rgba(217, 119, 6, 0.15)', fg: 'var(--tone-amber)' };
+    if (action === 'timetable.unlock') return { bg: 'rgba(8, 145, 178, 0.12)', fg: 'var(--tone-cyan)' };
+    if (action === 'change_request.approve') return { bg: 'rgba(22, 163, 74, 0.12)', fg: 'var(--tone-green)' };
+    if (action === 'change_request.reject') return { bg: 'rgba(220, 38, 38, 0.12)', fg: 'var(--tone-red)' };
+    if (action === 'change_request.create') return { bg: 'rgba(37, 99, 235, 0.12)', fg: 'var(--tone-blue)' };
+    if (action.startsWith('auth.')) return { bg: 'rgba(139, 92, 246, 0.12)', fg: 'var(--tone-violet)' };
+    if (action.startsWith('editor_access.')) return { bg: 'rgba(217, 119, 6, 0.15)', fg: 'var(--tone-amber)' };
+    if (action === 'activity_log.export') return { bg: 'rgba(217, 119, 6, 0.15)', fg: 'var(--tone-amber)' };
     return { bg: 'var(--color-surface-2)', fg: 'var(--color-text-muted)' };
 }
 

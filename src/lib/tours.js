@@ -38,6 +38,11 @@ function gridSteps(mode) {
 			body: 'Narrow further to one department. The list only shows departments in the faculty you picked.',
 		},
 		{
+			target: 'grid-search',
+			title: 'Find a course',
+			body: `Type a course code or title, such as CSC 301. Matching ${exam ? 'exams' : 'lectures'} light up on the grid, and the list shows every ${exam ? 'date' : 'day'} they are on. Pick one to jump straight to it.`,
+		},
+		{
 			target: 'grid-hide-empty',
 			title: 'Hide empty rooms',
 			body: `Tick this to hide rooms with nothing booked on the ${exam ? 'date' : 'day'} you are viewing, so the grid is shorter and easier to scan.`,
@@ -209,6 +214,11 @@ const SHELL_STEPS = withGuide('dashboard', [
 		target: 'role-switcher',
 		title: 'View as another role',
 		body: 'See UniSchedule exactly as another role does, to check what they can and cannot do. A banner shows while you are viewing as someone else; switch back here.',
+	},
+	{
+		target: 'theme-toggle',
+		title: 'Light or dark mode',
+		body: 'Switch between light and dark mode. Until you choose, UniSchedule follows the setting on your device; after that, this browser remembers your choice.',
 	},
 	{
 		target: 'notifications',
