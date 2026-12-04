@@ -88,7 +88,7 @@ Super Admin only. "View as…" shows UniSchedule exactly as another role sees it
 <a id="theme-toggle"></a>
 ## Light or dark mode
 
-The moon (or sun) button. Switches UniSchedule between light mode and dark mode. Until you press it, UniSchedule follows the light or dark setting on your phone or computer. Once you choose, this browser remembers your choice; other devices and browsers keep their own.
+The moon (or sun) button. Switches UniSchedule between light mode and dark mode. UniSchedule starts in light mode, even if your phone or computer is set to dark. Once you choose, this browser remembers your choice; other devices and browsers keep their own.
 
 Dark mode changes the app's screens only. Downloaded and printed timetables look the same in either mode, and so do the public pages (the home page, sign-in, downloads and checking a printed copy).
 
