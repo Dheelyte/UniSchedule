@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { currentTheme, followSystemTheme, saveTheme } from "@/lib/theme";
+import { useState } from "react";
+import { currentTheme, saveTheme } from "@/lib/theme";
 import styles from "./TopBar.module.css";
 
-// Switches between light and dark mode. Follows the device's setting until
-// pressed; after that the choice is remembered in this browser.
+// Light/dark switch. The choice is saved in this browser.
 export default function ThemeToggle() {
 	// The top bar only renders in the browser (after the sign-in check), so the
 	// theme the head script put on <html> can be read straight away.
 	const [theme, setTheme] = useState(currentTheme);
-
-	useEffect(() => followSystemTheme(setTheme), []);
 
 	const next = theme === "dark" ? "light" : "dark";
 	const label = `Switch to ${next} mode`;

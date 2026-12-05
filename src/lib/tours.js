@@ -218,7 +218,7 @@ const SHELL_STEPS = withGuide('dashboard', [
 	{
 		target: 'theme-toggle',
 		title: 'Light or dark mode',
-		body: 'Switch between light and dark mode. Until you choose, UniSchedule follows the setting on your device; after that, this browser remembers your choice.',
+		body: 'Switch between light and dark mode. UniSchedule starts in light mode; if you switch, this browser remembers your choice.',
 	},
 	{
 		target: 'notifications',
